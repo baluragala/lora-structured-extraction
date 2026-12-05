@@ -107,8 +107,8 @@ low-rank correction."
 
 ▶ 3c (config). Point at: effective batch 16, LR 2e-4, `packing=False` (required for masking), `data_collator=collator`.
 
-▶ 3d **train** (~2–4 min on T4). While it trains:
-- 🤔 "The loss starts around 1–2. Where does it end? Will eval loss follow it?"
+▶ 3d **train** (~5–6 min on T4). While it trains:
+- 🤔 "How many of the 60 steps until the loss is near zero?" (Verified run: ~0.15 at step 5, <0.01 by step 15.)
 - Use the time to explain **α/r scaling**, and why LoRA LRs are about 10× full fine-tuning LRs.
 
 ▶ Loss plot + fingerprint.
@@ -135,7 +135,7 @@ lose adapter switching, which is §5.
 🎙 "We've seen every step once, so here they're packaged into one function. Same base model, new adapter. Adapter A is
 on disk, untouched, and the fingerprint line proves the base is still identical."
 
-While training (~2–4 min): 🤔 "Which address field will be hardest?" (`street` with landmarks; `postal_code`
+While training (~5–6 min): 🤔 "Which address field will be hardest?" (`street` with landmarks; `postal_code`
 next to a phone number; city-only messages where everything else must be `null`.)
 
 ▶ Inference + save. Check the phone-number row and the city-only row together.

@@ -368,6 +368,94 @@ def make_drift_batch(n=40):
     return rows
 
 
+# ═════════════════════ CHALLENGE (held-out phrasings, never in training) ═════════════════════
+# The regular test set uses the same templates as training, so a fine-tuned model can score ~100% on it.
+# These rows use phrasings, number formats and places the model has NEVER seen. They measure generalisation,
+# and they are where partial answers and silent failures show up.
+NEW_PAYEES = ["Hulu", "Zepto", "Blinkit", "Urban Company", "PVR Cinemas", "Lenskart", "Cult.fit", "Dunzo"]
+NEW_PEOPLE = ["Ramesh", "Lakshmi", "Farhan", "Tom", "Ayesha", "Venkat"]
+
+
+def payment_challenge(rng, n_per=2):
+    rows = []
+    for _ in range(n_per):
+        p = rng.choice(NEW_PAYEES)
+        who = rng.choice(NEW_PEOPLE)
+        d = rng.randint(2, 27)
+        m = rng.randint(1, 12)
+        y = rng.choice([2025, 2026])
+        iso = f"{y}-{m:02d}-{d:02d}"
+        ref = "".join(rng.choices("0123456789", k=12))
+        lakh = rng.choice([120000, 250000, 175500])
+        lakh_s = {120000: "1,20,000", 250000: "2,50,000", 175500: "1,75,500"}[lakh]
+        whole = rng.choice([2500, 799, 4999])
+        usd = round(rng.uniform(5, 60), 2)
+        ordinal = {1: "st", 2: "nd", 3: "rd", 21: "st", 22: "nd", 23: "rd"}.get(d, "th")
+        cases = [
+            ("lakh_format", f"Rs {lakh_s} transferred to {p} by NEFT on {d} {MONTHS[m-1]} {y}. UTR {ref}.",
+             {"amount": lakh, "currency": "INR", "payment_method": "bank_transfer", "transaction_id": ref,
+              "payee": p, "date": iso, "status": "success"}),
+            ("slash_dash_suffix", f"Rs. {whole:,}/- paid to {p} via UPI. UPI Ref No {ref}.",
+             {"amount": whole, "currency": "INR", "payment_method": "UPI", "transaction_id": ref,
+              "payee": p, "date": None, "status": "success"}),
+            ("relative_date", f"yesterday I paid {p} ${usd} on my credit card, it still says processing",
+             {"amount": usd, "currency": "USD", "payment_method": "credit_card", "transaction_id": None,
+              "payee": p, "date": None, "status": "pending"}),
+            ("word_currency", f"sent {whole} rupees to {who} on GPay just now",
+             {"amount": whole, "currency": "INR", "payment_method": "UPI", "transaction_id": None,
+              "payee": who, "date": None, "status": "success"}),
+            ("partial_refund", f"{p}: a partial refund of INR {whole} (out of your INR {whole * 3} order) has been "
+                               f"credited to your debit card on {d}{ordinal} {MONTHS[m-1]} {y}.",
+             {"amount": whole, "currency": "INR", "payment_method": "debit_card", "transaction_id": None,
+              "payee": p, "date": iso, "status": "refunded"}),
+            ("reordered_fields", f"UPI/{ref}/{p}/INR {whole}.00/{iso}/SUCCESS",
+             {"amount": whole, "currency": "INR", "payment_method": "UPI", "transaction_id": ref,
+              "payee": p, "date": iso, "status": "success"}),
+            ("on_hold", f"Your {p} order payment of £{usd} by PayPal wallet is on hold for review.",
+             {"amount": usd, "currency": "GBP", "payment_method": "wallet", "transaction_id": None,
+              "payee": p, "date": None, "status": "pending"}),
+        ]
+        for tag, text, target in cases:
+            rows.append({"task": "payment", "text": text, "target": target, "kind": "challenge", "tag": tag})
+    return rows
+
+
+def address_challenge(rng, n_per=2):
+    rows = []
+    for _ in range(n_per):
+        name = f"{rng.choice(FIRST)} {rng.choice(LAST)}"
+        other = f"{rng.choice(FIRST)} {rng.choice(LAST)}"
+        hn = rng.randint(2, 98)
+        cases = [
+            ("old_vs_new", f"Please don't use my old address (22 MG Road, Pune). Ship to {hn} Lake View Road, "
+                           f"Kochi, Kerala 682011, India instead.",
+             {"name": None, "street": f"{hn} Lake View Road", "city": "Kochi", "state": "Kerala",
+              "postal_code": "682011", "country": "India"}),
+            ("unseen_city", f"Deliver to {name}, House {hn}, Sector 21, Gurugram, Haryana 122016",
+             {"name": name, "street": f"House {hn}, Sector 21", "city": "Gurugram", "state": "Haryana",
+              "postal_code": "122016", "country": None}),
+            ("care_of", f"Ship to {name} c/o {other}, {hn} Park Street, Kolkata, West Bengal 700016, India",
+             {"name": name, "street": f"{hn} Park Street", "city": "Kolkata", "state": "West Bengal",
+              "postal_code": "700016", "country": "India"}),
+            ("uk_flat_first", f"{name}, Flat {hn % 9 + 1}, {hn} Baker Street, London NW1 6XE, UK",
+             {"name": name, "street": f"Flat {hn % 9 + 1}, {hn} Baker Street", "city": "London", "state": None,
+              "postal_code": "NW1 6XE", "country": "UK"}),
+            ("us_full_state", f"new address: {hn * 37} Burnside St, Portland, Oregon 97205, United States",
+             {"name": None, "street": f"{hn * 37} Burnside St", "city": "Portland", "state": "Oregon",
+              "postal_code": "97205", "country": "USA"}),
+            ("all_lowercase", f"pls deliver to {hn} residency road bengaluru karnataka 560025",
+             {"name": None, "street": f"{hn} residency road", "city": "bengaluru", "state": "karnataka",
+              "postal_code": "560025", "country": None}),
+            ("order_number_distractor", f"Order #{rng.randint(400000, 499999)} for {name}: deliver to {hn} Anna "
+                                        f"Salai, Chennai, Tamil Nadu 600002.",
+             {"name": name, "street": f"{hn} Anna Salai", "city": "Chennai", "state": "Tamil Nadu",
+              "postal_code": "600002", "country": None}),
+        ]
+        for tag, text, target in cases:
+            rows.append({"task": "address", "text": text, "target": target, "kind": "challenge", "tag": tag})
+    return rows
+
+
 def write_jsonl(name, rows):
     path = os.path.join(OUT, name)
     with open(path, "w", encoding="utf-8") as f:
@@ -383,6 +471,12 @@ def main():
                                    ["balance_distractor", "fee_distractor", "no_optional_fields", "chatty"], "pay")
     a_train, a_val, a_test = build(address_example, 320, 40, 40,
                                    ["phone_distractor", "landmark", "city_only"], "addr")
+    # Held-out challenge rows go at the END of each test set (separate RNG: the rows above stay unchanged).
+    crng = random.Random(DATA_SEED + 1)
+    for test, extra, prefix in ((p_test, payment_challenge(crng), "pay"), (a_test, address_challenge(crng), "addr")):
+        for i, r in enumerate(extra, start=len(test)):
+            r["id"] = f"{prefix}-test-{i:03d}"
+        test.extend(extra)
     files = {
         "payment_train.jsonl": p_train, "payment_val.jsonl": p_val, "payment_test.jsonl": p_test,
         "address_train.jsonl": a_train, "address_val.jsonl": a_val, "address_test.jsonl": a_test,

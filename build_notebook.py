@@ -55,7 +55,7 @@ skills with two separate **LoRA adapters** that share **one frozen base model**:
 |---|---|
 | **Base model** | `Qwen/Qwen2.5-0.5B-Instruct` (open, no token needed) |
 | **Method** | QLoRA: 4-bit frozen base + small trainable LoRA adapters, trained with `trl`'s `SFTTrainer` and **response-only loss** |
-| **Hardware** | Free Google Colab **T4 GPU**. Each adapter trains in a few minutes. |
+| **Hardware** | Free Google Colab **T4 GPU**. Each adapter trains in ~5–6 min; the whole notebook runs in ~25 min. |
 | **Libraries** | `transformers`, `peft`, `trl`, `datasets`, `bitsandbytes`, `accelerate`, `evaluate` (plus `pydantic` for schemas) |
 
 ### Session map
@@ -73,8 +73,11 @@ skills with two separate **LoRA adapters** that share **one frozen base model**:
 | 9 | Consolidation | 5 min | The whole workflow, with *your run's* numbers |
 
 > **How to run (Colab):** Runtime ▸ Change runtime type ▸ **T4 GPU** → **Runtime ▸ Run all**. The install cell
-> installs the pinned versions and then **stops on purpose** with a "restart" message → **Runtime ▸ Restart session** →
-> **Runtime ▸ Run all** again. The second time the install cell sees the right versions and skips itself.
+> installs the pinned versions and then **stops on purpose** with a "restart" message → **Runtime ▸ Restart session and
+> run all**. The second time the install cell sees the right versions and skips itself.
+>
+> **Colab asks "Grant access to HF_TOKEN?"** You'll only see this if you saved a Hugging Face token in Colab's 🔑 Secrets.
+> The model is public, so **Cancel** is fine. The run pauses until you answer.
 
 Throughout the notebook:
 **🤔 Predict first** = say your guess *before* running the cell · **👀 What you should see** = the expected output ·
@@ -120,8 +123,9 @@ md(r"""
 ### 0b · Imports, versions, device
 """)
 code(r"""
-import os, re, json, time, gc, random, hashlib, math, uuid, datetime
+import os, re, json, time, gc, random, hashlib, math, uuid, datetime, warnings
 from collections import Counter
+warnings.filterwarnings("ignore", category=FutureWarning)   # bitsandbytes/torch deprecation noise
 import numpy as np
 import pandas as pd
 import torch
@@ -142,7 +146,9 @@ random.seed(SEED); np.random.seed(SEED); torch.manual_seed(SEED)
 SMOKE = os.environ.get("LAB_SMOKE") == "1"
 HAS_GPU = torch.cuda.is_available()
 USE_4BIT = HAS_GPU                      # QLoRA needs a CUDA GPU (bitsandbytes kernels)
-BF16 = HAS_GPU and torch.cuda.is_bf16_supported()   # T4 -> False (fp16), A100/L4 -> True
+# bf16 only on Ampere+ (compute capability >= 8). Note: torch.cuda.is_bf16_supported() returns True on a T4
+# in recent PyTorch (emulated, slow), so we check the hardware generation instead.
+BF16 = HAS_GPU and torch.cuda.get_device_capability(0)[0] >= 8   # T4 (7.5) -> fp16 · A100/L4 -> bf16
 COMPUTE_DTYPE = torch.bfloat16 if BF16 else (torch.float16 if HAS_GPU else torch.float32)
 
 if HAS_GPU:
@@ -165,9 +171,14 @@ Synthetic but realistic: bank-SMS styles, receipts, chatty customer messages, In
 details matter for the lab:
 
 * **Fields that are not in the text are labelled `null`.** The model must learn *not to invent* values.
-* **The test set is half "edge cases"**, written to cause specific failures: a second distracting amount
-  (`Avl Bal`), a convenience fee, a phone number that looks like a postcode, a landmark inside the street, and
-  messages with almost no fields.
+* **The test set has three kinds of rows:**
+  * `standard`: the same styles as training
+  * `edge`: patterns written to cause specific failures, which the training data also covers: a distracting second
+    amount (`Avl Bal`), a convenience fee, a phone number that looks like a postcode, a landmark inside the street,
+    and messages with almost no fields
+  * `challenge` (14 per task): **phrasings the model never saw in training**: Indian lakh amounts (`1,20,000`),
+    `Rs. 2,500/-`, "yesterday", "500 rupees on GPay", `UPI/ref/payee/…` strings, an *old* address next to the *new*
+    one, unseen cities, `c/o`, all-lowercase text. These measure **generalisation**, not memorised templates.
 
 The generator also checks every label against its text ("label hygiene"). We come back to why in §2.
 """)
@@ -208,7 +219,8 @@ def load_jsonl(path):
 
 DATA = {t: {s: load_jsonl(f"data/{t}_{s}.jsonl") for s in ("train", "val", "test")} for t in KEYS}
 if SMOKE:   # tiny subsets for the CPU dry-run
-    DATA = {t: {"train": d["train"][:24], "val": d["val"][:6], "test": d["test"][:4] + d["test"][-4:]}
+    one_per_tag = lambda rows: list({r["tag"]: r for r in rows}.values())
+    DATA = {t: {"train": d["train"][:24], "val": d["val"][:6], "test": one_per_tag(d["test"])}
             for t, d in DATA.items()}
 for t, d in DATA.items():
     print(t, {s: len(v) for s, v in d.items()})
@@ -349,7 +361,9 @@ for t in KEYS:
     print(f"BASE {t:<8} parseable as-is: {quick[t][0]:.0%}   exact key set: {quick[t][1]:.0%}   (n={len(rows)})")
 """)
 md(r"""
-This is our **baseline**. §6 measures it properly on the full test sets, field by field.
+This is our **baseline**. Surprised the base model's JSON is mostly parseable? So were we. In the verified T4 run
+it was 88–100% parseable, yet §6 shows **57–60% of its records contain an invented value** and **0%** are fully correct.
+*Parseable ≠ correct* is the theme of the whole session.
 """)
 
 # ── 2 · dataset ─────────────────────────────────────────────────────────────
@@ -651,11 +665,12 @@ pay_trainer = SFTTrainer(
 """)
 md(r"""
 ### 3d · Train
-🤔 **Predict first:** the first logged loss will be around 1–2. Where will it end up? Will `eval_loss` follow it?
+🤔 **Predict first:** how many of the 60 steps will it take before the loss is close to zero?
 
-**👀 What you should see** (T4, ~2–4 min, 60 steps): `loss` drops quickly in the first ~15 steps and then flattens
-below ~0.1. `eval_loss` falls each epoch. *Response-only* loss starts lower than full-sequence loss would, because
-JSON is fairly predictable once the model knows the format.
+**👀 What you should see** (T4, ~5–6 min, 60 steps; verified run): the first logged loss (step 5) is about **0.15**, and it is
+below **0.01 by step 15**. `eval_loss` is ~0.004 after epoch 1 and keeps falling slightly. Response-only loss starts
+low because only the JSON tokens are scored, and our synthetic data is very regular. **A near-zero loss on easy data is
+exactly when people over-trust a model**, so keep that in mind for §6.
 """)
 code(r"""
 t0 = time.time()
@@ -827,7 +842,7 @@ def run(adapter, task, text):
         model.set_adapter(adapter)                  # switching = flipping which LoRA weights are used
         out = extract_batch(model, task, [text])[0]
     return {"active": adapter or "(none: base)", "task prompt": task, "output": compact(out, 150),
-            "secs": round(time.time() - t0, 2)}
+            "secs incl. generation": round(time.time() - t0, 2)}
 
 display(pd.DataFrame([
     run("payment", "payment", pay_text),
@@ -838,7 +853,8 @@ display(pd.DataFrame([
 """)
 md(r"""
 **👀 What you should see:** with the adapter active, clean JSON; with no adapter, the base model's §1 behaviour.
-`set_adapter` takes microseconds: no weights are reloaded, it only changes *which* small matrices are added in.
+`set_adapter` itself takes microseconds: no weights are reloaded, it only changes *which* small matrices are added in.
+(The seconds column is almost all token generation, which is slowish for a 4-bit model on a T4.)
 
 ### 5b · Switching selects behaviour; it does not guarantee correctness
 🤔 **Predict first:** what happens if the router sends a **payment** message to the **address** adapter?
@@ -957,17 +973,35 @@ print(f"Scored {sum(len(v) for v in RESULTS.values())} generations in {time.time
 
 METRICS = ["json_valid", "schema_valid", "completeness", "field_acc", "exact_match",
            "silent_failure", "hallucinated", "ungrounded"]
-summary = pd.DataFrame({f"{v} · {t}": df[METRICS].mean() for (v, t), df in RESULTS.items()}).T
-display(summary.style.format("{:.0%}").background_gradient(cmap="RdYlGn", subset=METRICS[:5], vmin=0, vmax=1)
-        .background_gradient(cmap="RdYlGn_r", subset=METRICS[5:], vmin=0, vmax=1))
+def styled(df):
+    return (df.style.format("{:.0%}").background_gradient(cmap="RdYlGn", subset=METRICS[:5], vmin=0, vmax=1)
+            .background_gradient(cmap="RdYlGn_r", subset=METRICS[5:], vmin=0, vmax=1))
+
+# Split every variant into in-distribution rows (standard + edge) and the held-out challenge rows.
+summary = pd.DataFrame({f"{v} · {t} · {'challenge' if ch else 'in-dist'}": df[(df.kind == "challenge") == ch][METRICS].mean()
+                        for (v, t), df in RESULTS.items() for ch in (False, True)}).T
+display(styled(summary))
 """)
 md(r"""
-**👀 What you should see:** the base model scores low on strict JSON and schema validity, while the adapters
-score at or near **100%** on both. Field accuracy and exact match rise sharply. The two right-hand groups
-(silent failures, hallucinated, ungrounded) should be **small but often not zero**. Those are the cases to study.
+**👀 What you should see** (verified T4 run, in-distribution rows):
 
-> Note: for the base model, *silent_failure* can look low only because its outputs rarely pass the schema at
-> all. A metric always needs its denominator.
+| | JSON valid | schema valid | field acc | exact match | silent failure | hallucinated |
+|---|---|---|---|---|---|---|
+| base · payment | 88% | 38% | 59% | **0%** | 38% | 57% |
+| adapter · payment | 100% | 100% | 100% | **100%** | 0% | 0% |
+| base · address | 100% | 68% | 56% | **0%** | 68% | 60% |
+| adapter · address | 100% | 100% | 100% | **100%** | 0% | 0% |
+
+**Read it in this order:**
+1. **The base model's JSON is mostly parseable**, yet *not one* record is fully correct, and most records contain
+   an invented value. A pipeline that only checks `json.loads()` would accept all of it.
+2. **On in-distribution rows the adapters are perfect.** That is the trap: these rows share templates with
+   the training data. **A perfect score on familiar data says little about new data.**
+3. **Now look at the `challenge` rows.** This is where the real generalisation gap, partial answers and silent
+   failures appear, and why a held-out set with *new* phrasings belongs in every evaluation.
+
+> For the base model, *silent_failure* is capped by how often it passes the schema at all. A metric always needs
+> its denominator.
 """)
 code(r"""
 # Optional: the same field-level exact match computed with 🤗 evaluate (the library from the prerequisites).
@@ -994,14 +1028,17 @@ for ax, task in zip(axes, KEYS):
     b = [RESULTS[("base", task)][f"ok_{k}"].mean() for k in KEYS[task]]
     a = [RESULTS[("adapter", task)][f"ok_{k}"].mean() for k in KEYS[task]]
     x = np.arange(len(KEYS[task]))
-    ax.bar(x - .2, b, .4, label="base", color="#bbb"); ax.bar(x + .2, a, .4, label="adapter", color="#2a9d8f")
-    ax.set_xticks(x, KEYS[task], rotation=30, ha="right"); ax.set_ylim(0, 1.05); ax.set_title(f"field accuracy · {task}")
-    ax.grid(axis="y", alpha=.3); ax.legend()
+    c = [RESULTS[("adapter", task)].query("kind == 'challenge'")[f"ok_{k}"].mean() for k in KEYS[task]]
+    ax.bar(x - .27, b, .27, label="base (all rows)", color="#bbb")
+    ax.bar(x, a, .27, label="adapter (all rows)", color="#2a9d8f")
+    ax.bar(x + .27, c, .27, label="adapter (challenge only)", color="#e9c46a")
+    ax.set_xticks(x, KEYS[task], rotation=30, ha="right"); ax.set_ylim(0, 1.3); ax.set_title(f"field accuracy · {task}")
+    ax.grid(axis="y", alpha=.3); ax.legend(loc="upper left", ncol=3, fontsize=8)
 plt.tight_layout(); plt.show()
 
-# Standard vs edge-case inputs: does the adapter hold up on the hard half?
-display(pd.concat({t: RESULTS[("adapter", t)].groupby("tag")[["field_acc", "exact_match"]].mean()
-                   for t in KEYS}).style.format("{:.0%}"))
+# Per input pattern: standard, edge cases the model trained on, and never-seen challenge phrasings.
+display(pd.concat({t: RESULTS[("adapter", t)].groupby(["kind", "tag"])[["field_acc", "exact_match"]].mean()
+                   for t in KEYS}).style.format("{:.0%}").background_gradient(cmap="RdYlGn", vmin=0, vmax=1))
 """)
 md(r"""
 ### 6c · Partially correct outputs and silent failures
@@ -1101,8 +1138,8 @@ print(f"preference accuracy (margin > 0): {(dpo['margin'] > 0).mean():.0%}   mea
 """)
 md(r"""
 **Reading it:** SFT already moved the adapter towards *chosen* relative to the base, so most margins are positive.
-Look for the corruption types with the **smallest** margins (often `wrong_types` or `missing_field`): the
-SFT model barely distinguishes them, and those are what preference data would target.
+Look for the corruption types with the **smallest** margins (in the verified run: `missing_field`, margin ≈ 0.6 vs
+≈ 1.5–3 for the others): the SFT model barely distinguishes them, and those are what preference data would target.
 
 **What a DPO run would look like** (not run here; the session keeps DPO conceptual):
 ```python
@@ -1209,7 +1246,7 @@ def psi(expected, actual, bins=8):
 
 train_texts = [r["text"] for r in DATA["payment"]["train"]]
 drift_rows = load_jsonl("data/drift_batch.jsonl")[: 8 if SMOKE else 40]
-ref_rows = DATA["payment"]["test"]
+ref_rows = DATA["payment"]["val"]   # reference = same distribution as training
 vocab = {w.lower() for t in train_texts for w in re.findall(r"[A-Za-z]+", t)}
 
 def batch_stats(rows):
@@ -1224,7 +1261,7 @@ def batch_stats(rows):
             "null transaction_id rate": np.mean([o.get("transaction_id") is None for o in outs]),
             "field accuracy": np.mean([score("payment", r["output"], row)["field_acc"] for r, row in zip(res, rows)])}
 
-drift_report = pd.DataFrame({"test set (in-distribution)": batch_stats(ref_rows),
+drift_report = pd.DataFrame({"validation set (training distribution)": batch_stats(ref_rows),
                              "next week (drift batch)": batch_stats(drift_rows)})
 display(drift_report.style.format("{:.2f}"))
 """)
@@ -1246,8 +1283,10 @@ code(r"""
 recap = []
 for task in KEYS:
     b, a = RESULTS[("base", task)], RESULTS[("adapter", task)]
+    ch = a[a.kind == "challenge"]
     for m in ["json_valid", "schema_valid", "field_acc", "exact_match", "silent_failure"]:
-        recap.append({"task": task, "metric": m, "base": f"{b[m].mean():.0%}", "fine-tuned adapter": f"{a[m].mean():.0%}"})
+        recap.append({"task": task, "metric": m, "base": f"{b[m].mean():.0%}", "fine-tuned adapter": f"{a[m].mean():.0%}",
+                      "adapter on never-seen phrasings": f"{ch[m].mean():.0%}"})
 display(pd.DataFrame(recap).set_index(["task", "metric"]))
 sizes = {t: sum(os.path.getsize(os.path.join(d, f)) for f in os.listdir(d)) / 1e6 for t, d in ADAPTER_DIR.items()}
 print("adapter sizes (MB):", {k: round(v, 1) for k, v in sizes.items()}, "· shared base: one copy")
