@@ -1,0 +1,9 @@
+<section id="cp4" class="dark">
+<div class="head"><p class="eyebrow">Checkpoint 4 · Modularity</p></div>
+<p class="question">Your company needs extraction for 12 document types. Compare 12 full fine-tunes with 1 base + 12 LoRA adapters on storage, serving and retraining.</p>
+<div class="answer fragment">
+<p class="tag">Model answer</p>
+<p class="ans">Full: 12 complete model copies, 12 deployments, and each retrain rewrites a whole model. Adapters: <b>one base in GPU memory</b> plus 12 × ~35 MB files, switched per request, and each one retrained in minutes without touching the others. The price is that <b>routing and per-adapter evaluation</b> become your job.</p>
+</div>
+<aside>Push for the trade-off at the end: modularity moves risk into routing and evaluation.</aside>
+</section>

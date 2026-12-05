@@ -1,0 +1,19 @@
+<section id="s2-pipeline" class="alt">
+<div class="head">
+<p class="eyebrow">2 · Data pipeline</p>
+<h2>From a raw record to a training signal</h2>
+</div>
+<div class="flow">
+<div class="card" style="--i:0"><p class="tag">1 · Record</p><p class="ct-s">text + gold JSON</p></div><p class="arrow">→</p>
+<div class="card" style="--i:1"><p class="tag">2 · Messages</p><p class="ct-s">system (contract) · user (text) · assistant (compact JSON)</p></div><p class="arrow">→</p>
+<div class="card" style="--i:2"><p class="tag">3 · Chat template</p><p class="ct-s">the model's own <span class="mono">&lt;|im_start|&gt;</span> format</p></div><p class="arrow">→</p>
+<div class="card" style="--i:3"><p class="tag">4 · Tokens</p><p class="ct-s">~177 tokens per example</p></div><p class="arrow">→</p>
+<div class="card hot" style="--i:4"><p class="tag b">5 · Labels</p><p class="ct-s">prompt masked to <span class="mono">-100</span></p></div>
+</div>
+<div class="code">def to_messages(rec):
+    return [{"role": "system",    "content": SYSTEM[rec["task"]]},
+            {"role": "user",      "content": rec["text"]},
+            {"role": "assistant", "content": json.dumps(rec["target"])}]   # one canonical answer
+text = tokenizer.apply_chat_template(to_messages(rec), tokenize=False)</div>
+<aside>One canonical answer per input: compact JSON, fixed key order, null for missing. apply_chat_template means we never hand-write special tokens; if the training format differed from the model's native one, quality would drop.</aside>
+</section>

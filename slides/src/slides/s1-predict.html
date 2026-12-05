@@ -1,0 +1,9 @@
+<section id="s1-predict" class="dark">
+<div class="head"><p class="eyebrow">Checkpoint 1 · Predict the base model</p></div>
+<p class="question">We send the bank SMS from the last slide to Qwen2.5-0.5B-Instruct with a careful prompt: exact keys, enums, ISO date, “ONLY JSON”. Which parts do you think it gets wrong?</p>
+<div class="answer fragment">
+<p class="tag">Model answer</p>
+<p class="ans">In our verified run the base model returned <b>parseable JSON</b> but <b>no fully correct record</b>: amount <span class='mono'>null</span> or the wrong number, <span class='mono'>INR</span> for dollar amounts, made-up method labels like <span class='mono'>wire_transfer</span>, amounts as strings. The syntax is easy; the <i>contract</i> is the hard part.</p>
+</div>
+<aside>Collect three or four guesses before revealing. Most people expect broken JSON; the surprise is that the JSON parses and the values are wrong.</aside>
+</section>

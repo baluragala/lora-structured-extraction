@@ -1,0 +1,26 @@
+<section id="setup" class="alt">
+<div class="head">
+<p class="eyebrow">Before we start</p>
+<h2>Open the notebook, start the GPU</h2>
+</div>
+<div class="grid2">
+<div class="stack">
+<div class="card line" style="--i:0"><p class="step">1</p><p class="ct">Open the lab from the <a href="https://colab.research.google.com/github/baluragala/lora-structured-extraction/blob/main/LoRA_Structured_Extraction_LW4_S1.ipynb">Colab badge</a> → <b>File ▸ Save a copy in Drive</b></p></div>
+<div class="card line" style="--i:1"><p class="step">2</p><p class="ct"><b>Runtime ▸ Change runtime type ▸ T4 GPU</b></p></div>
+<div class="card line" style="--i:2"><p class="step">3</p><p class="ct"><b>Run all</b>. The install cell stops on purpose.</p></div>
+<div class="card line" style="--i:3"><p class="step">4</p><p class="ct"><b>Runtime ▸ Restart session and run all</b></p></div>
+</div>
+<div class="stack">
+<table class="tbl-s">
+<tr class="hd"><th>Stack (pinned)</th><th>Role</th></tr>
+<tr><td class="mono">transformers 4.45.2</td><td>model, tokenizer, 4-bit loader</td></tr>
+<tr><td class="mono">peft 0.13.2</td><td>LoRA adapters</td></tr>
+<tr><td class="mono">trl 0.11.4</td><td>SFTTrainer, masking collator</td></tr>
+<tr><td class="mono">bitsandbytes 0.49.2</td><td>NF4 quantisation</td></tr>
+<tr><td class="mono">datasets · accelerate · evaluate</td><td>data, devices, metrics</td></tr>
+</table>
+<p class="analogy small">Colab asks to grant <span class="mono">HF_TOKEN</span>? Click <b>Cancel</b>: the model is public.</p>
+</div>
+</div>
+<aside>Get everyone running now; the install and model download happen while we talk about section 1. Why pinned versions: the SFTTrainer constructor has changed several times across trl releases. The install cell skips itself on the second run.</aside>
+</section>

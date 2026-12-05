@@ -1,0 +1,16 @@
+<section id="s2-masking" class="alt">
+<div class="head">
+<p class="eyebrow">2 · Response-only loss masking</p>
+<h2>Learn the answer, not the question</h2>
+</div>
+<p class="ct"><span class="tok">&lt;|im_start|&gt;</span><span class="tok">system</span><span class="tok">Extract</span><span class="tok"> the</span><span class="tok"> payment</span><span class="tok"> …</span><span class="tok"> state</span><span class="tok">.</span><span class="tok">&lt;|im_end|&gt;</span><span class="tok">user</span><span class="tok"> Transaction</span><span class="tok"> …</span><span class="tok">&lt;|im_start|&gt;</span><span class="tok">assistant</span>
+<span class="tok t">{"</span><span class="tok t">amount</span><span class="tok t">":</span><span class="tok t"> 12042.25</span><span class="tok t">, …</span><span class="tok t">pending</span><span class="tok t">"}</span><span class="tok t">&lt;|im_end|&gt;</span></p>
+<div class="grid3">
+<div class="card why" style="--i:0"><p class="tag o">Without masking</p><p class="ct-s">~70% of the loss teaches the model to recite our system prompt, which it is given anyway.</p></div>
+<div class="card what" style="--i:1"><p class="tag b">With masking</p><p class="ct-s">Prompt labels = <span class="mono">-100</span> (ignored). Only <b>56 of 184</b> tokens (30%) drive learning.</p></div>
+<div class="card how" style="--i:2"><p class="tag">The stop token</p><p class="ct-s">Training on <span class="mono">&lt;|im_end|&gt;</span> teaches the model to <b>stop</b> right after the JSON. No “Hope this helps!”</p></div>
+</div>
+<div class="code">collator = DataCollatorForCompletionOnlyLM(
+    response_template=tokenizer.encode("&lt;|im_start|&gt;assistant\n", add_special_tokens=False), tokenizer=tokenizer)</div>
+<aside>Grey tokens are masked (label -100, ignored by cross-entropy), green tokens are trained on. Numbers are from section 2d: 184 tokens, 56 contribute to the loss. Note packing must be off for this collator.</aside>
+</section>

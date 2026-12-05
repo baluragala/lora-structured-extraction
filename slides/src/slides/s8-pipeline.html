@@ -1,0 +1,23 @@
+<section id="s8-pipeline">
+<div class="head">
+<p class="eyebrow">8 · Production</p>
+<h2>Never trust the model blindly</h2>
+</div>
+<div class="flow">
+<div class="card" style="--i:0"><p class="tag">Generate</p><p class="ct-s">adapter@v1</p></div><p class="arrow">→</p>
+<div class="card" style="--i:1"><p class="tag">Parse</p><p class="ct-s">strict json.loads</p></div><p class="arrow">→</p>
+<div class="card" style="--i:2"><p class="tag">Validate</p><p class="ct-s">pydantic, strict</p></div><p class="arrow">→</p>
+<div class="card" style="--i:3"><p class="tag">Ground</p><p class="ct-s">values in input?</p></div><p class="arrow">→</p>
+<div class="card" style="--i:4"><p class="tag">Log</p><p class="ct-s">one JSON line</p></div><p class="arrow">→</p>
+<div class="card hot" style="--i:5"><p class="tag b">Decide</p><p class="ct-s">accept / review</p></div>
+</div>
+<div class="grid2">
+<div class="code" style="font-size:19px">✗ missing fields   payment_method: missing; status: missing ...
+✗ wrong types      amount: float_type; date: string_pattern_mismatch
+✗ bad enum + extra currency: literal_error; note: extra_forbidden</div>
+<div class="code" style="font-size:19px">{"request_id": "bf39f0ff", "adapter": "payment@v1",
+ "input_sha": "0547c12a0e78", "latency_s": 1.75,
+ "output": "{...}", "errors": [], "decision": "accept"}</div>
+</div>
+<aside>Schema validation is the last line of defence before the database. Logs store a hash of the input, not the raw text, because inputs can contain personal data. The log is your debugging tool, your audit trail and your next training set.</aside>
+</section>

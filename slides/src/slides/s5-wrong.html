@@ -1,0 +1,15 @@
+<section id="s5-wrong" class="alt">
+<div class="head">
+<p class="eyebrow">5 · A trap</p>
+<h2>Switching selects a behaviour; it doesn't check the input</h2>
+</div>
+<div class="flow">
+<div class="card" style="--i:0"><p class="tag">Bank SMS → <b>address</b> adapter</p><p class="json">{"name": "Spotify", "street": "",
+ "city": "", "state": "", ...}</p></div>
+<div class="card" style="--i:1"><p class="tag">Address → <b>payment</b> adapter</p><p class="json">{"amount": 200000, "currency": "USD",
+ "payment_method": "bank_transfer", ...}</p></div>
+</div>
+<p class="rule">Both are <b>valid JSON</b>. A naive pipeline accepts them. Routing is its own component, with its own failure modes and its own tests.</p>
+<p class="analogy">Routing options: an upstream field (which form or queue), a small classifier, or rules. Then validate the output anyway.</p>
+<aside>Ask the room to predict first: what happens if the router sends a payment message to the address adapter? The adapter does exactly what it was trained to do, whatever the input.</aside>
+</section>

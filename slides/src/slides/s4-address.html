@@ -1,0 +1,23 @@
+<section id="s4-address">
+<div class="head">
+<p class="eyebrow">4 · Adapter B</p>
+<h2>Same base, a second, independent skill</h2>
+</div>
+<div class="grid2">
+<div class="stack">
+<p class="json">{"name", "street", "city", "state",
+ "postal_code", "country": India | USA | UK}</p>
+<div class="code" style="font-size:21px">def train_adapter(task):
+    base  = load_base()                  # fresh, frozen
+    model = get_peft_model(base, LORA_CONFIG, adapter_name=task)
+    SFTTrainer(model, make_config(task), ...).train()
+    return model</div>
+</div>
+<div class="stack">
+<div class="card why tight" style="--i:0"><p class="tag o">Phone number</p><p class="ct-s">“Call +1 512 845870”: keep it out of <span class="mono">postal_code</span></p></div>
+<div class="card what tight" style="--i:1"><p class="tag b">Landmark</p><p class="ct-s">“(opp. City Mall)”: keep it out of <span class="mono">street</span></p></div>
+<div class="card how tight" style="--i:2"><p class="tag">City only</p><p class="ct-s">“do you ship to Denver?”: everything else <span class="mono">null</span></p></div>
+</div>
+</div>
+<aside>Every step from section 3 is now packaged in one function. Adapter A stays on disk, untouched. Ask: which address field will be hardest? Verified: Adapter B trained in about 2 minutes, base fingerprint unchanged: True.</aside>
+</section>

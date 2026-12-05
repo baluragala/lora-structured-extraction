@@ -1,0 +1,24 @@
+<section id="s7-dpo">
+<div class="head">
+<p class="eyebrow">7 · Direct Preference Optimisation</p>
+<h2>One DPO step, computed on our model</h2>
+</div>
+<div class="grid2">
+<div class="stack">
+<p class="code" style="font-size:22px">reward(y) = β · [log π(y|x) − log π_ref(y|x)]
+loss      = −log σ( reward(chosen) − reward(rejected) )</p>
+<p class="ct-s">π = Adapter A (policy) · π_ref = base via <span class="mono">disable_adapter()</span> · β = 0.1</p>
+<p class="ct-s">No reward model, no RL loop: just pairs and a reference model.</p>
+</div>
+<table class="tbl-s">
+<tr class="hd"><th>Rejected type</th><th>Margin</th><th>DPO loss</th></tr>
+<tr><td>extra_prose</td><td>3.02</td><td>0.05</td></tr>
+<tr><td>wrong_types</td><td>2.29</td><td>0.10</td></tr>
+<tr><td>hallucinated_id</td><td>1.64</td><td>0.20</td></tr>
+<tr><td>balance_as_amount</td><td>1.50</td><td>0.23</td></tr>
+<tr class="band"><td><b>missing_field</b></td><td><b>0.60</b></td><td><b>0.44</b></td></tr>
+</table>
+</div>
+<p class="rule">SFT already prefers chosen in 100% of pairs. The smallest margin (missing_field) is what preference data would target next.</p>
+<aside>These numbers come from the verified run: mean DPO loss 0.208 versus ln 2 = 0.693 for a coin flip. Keep this conceptual; we don't run a DPO training job in this session.</aside>
+</section>

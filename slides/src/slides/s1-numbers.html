@@ -1,0 +1,13 @@
+<section id="s1-numbers">
+<div class="head">
+<p class="eyebrow">1 · Baseline in numbers</p>
+<h2>Parseable is not correct</h2>
+</div>
+<div class="grid3">
+<div class="card" style="--i:0"><p class="tag">JSON parses</p><p class="big">90–100%</p><p class="ct-s">base model, both tasks</p></div>
+<div class="card" style="--i:1"><p class="tag o">Fully correct records</p><p class="big" style="color:#B5541A">0%</p><p class="ct-s">exact match, in-distribution test rows</p></div>
+<div class="card" style="--i:2"><p class="tag o">Records with an invented value</p><p class="big" style="color:#B5541A">60%</p><p class="ct-s">a field filled that the text never states</p></div>
+</div>
+<p class="rule">A pipeline that only checks <span class="mono">json.loads()</span> would accept every one of these records.</p>
+<aside>From the section 6 summary table of the verified T4 run: base payment 90% JSON valid, base address 100%, exact match 0% for both, hallucinated 60% for both. This is the theme of the whole session: parseable is not correct.</aside>
+</section>

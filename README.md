@@ -1,6 +1,7 @@
 # LoRA Fine-Tuning for Structured Information Extraction (LW4 · S1)
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/baluragala/lora-structured-extraction/blob/main/LoRA_Structured_Extraction_LW4_S1.ipynb)
+&nbsp; **[▶ View the slides](https://baluragala.github.io/lora-structured-extraction/slides/)**
 
 **Start here:** click the badge, choose **File ▸ Save a copy in Drive**, set **Runtime ▸ Change runtime type ▸ T4 GPU**,
 then **Runtime ▸ Run all**. The install cell stops once with a restart message: **Runtime ▸ Restart session and run all**.
@@ -30,6 +31,7 @@ production patterns: schema validation, structured logging and drift detection.
 | File | What it is |
 |---|---|
 | `LoRA_Structured_Extraction_LW4_S1.ipynb` | **The lab notebook** (generated, self-contained: it embeds the data generator) |
+| `slides/` | **The session deck** (https://baluragala.github.io/lora-structured-extraction/slides/): 43 slides, speaker notes (N), click-to-reveal checkpoints. Edit `slides/src/`, then `python3 slides/build_slides.py` |
 | `teaching-script.md` | Instructor script: timings, talking points, predict-first prompts, expected outputs, contingencies |
 | `generate_dataset.py` | Synthetic data: payment and address train/val/test, DPO pairs, a drifted "next week" batch |
 | `build_notebook.py` | Builds the notebook from source (edit this, not the `.ipynb`) |

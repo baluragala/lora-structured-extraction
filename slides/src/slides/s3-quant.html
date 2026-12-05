@@ -1,0 +1,22 @@
+<section id="s3-quant" class="alt">
+<div class="head">
+<p class="eyebrow">3 · Quantisation</p>
+<h2>Why the base model is 4-bit (the Q in QLoRA)</h2>
+</div>
+<div class="grid2">
+<table class="tbl">
+<tr class="hd"><th>Precision</th><th>Bytes/param</th><th>0.5B</th><th>7B</th></tr>
+<tr><td>fp32</td><td>4</td><td>~2 GB</td><td>~28 GB</td></tr>
+<tr><td>fp16 / bf16</td><td>2</td><td>~1 GB</td><td>~14 GB</td></tr>
+<tr class="band"><td><b>4-bit NF4</b></td><td>~0.5</td><td><b>451 MB</b></td><td><b>~4 GB</b></td></tr>
+</table>
+<div class="stack">
+<div class="card tight" style="--i:0"><p class="ct-s"><b>nf4</b>: 4-bit levels shaped for normally distributed weights</p></div>
+<div class="card tight" style="--i:1"><p class="ct-s"><b>double quant</b>: the scaling constants get compressed too</p></div>
+<div class="card tight" style="--i:2"><p class="ct-s"><b>compute dtype</b>: weights are de-quantised to fp16 for each matmul</p></div>
+<div class="card tight" style="--i:3"><p class="ct-s"><b>T4 → fp16</b>, Ampere+ → bf16 (checked by GPU generation)</p></div>
+</div>
+</div>
+<p class="rule">The base is frozen and compressed. Only the small adapters train, in higher precision.</p>
+<aside>451 MB is the measured footprint in the notebook. A gotcha we found in Colab: recent PyTorch reports bf16 support on a T4 (it is emulated), which made training three times slower. The notebook now checks the compute capability instead.</aside>
+</section>

@@ -1,0 +1,26 @@
+<section id="s3-train">
+<div class="head">
+<p class="eyebrow">3 · Training</p>
+<h2>One trainer, a handful of knobs</h2>
+</div>
+<div class="grid2">
+<div class="code" style="font-size:21px">SFTConfig(
+  num_train_epochs=3,
+  per_device_train_batch_size=4,
+  gradient_accumulation_steps=4,   # effective 16
+  learning_rate=2e-4, lr_scheduler_type="cosine",
+  fp16=True,                       # T4
+  gradient_checkpointing=True,
+  optim="paged_adamw_8bit",
+  max_seq_length=384,
+  packing=False)                   # required for masking
+
+SFTTrainer(model, args, train_dataset, eval_dataset,
+           tokenizer=tokenizer, data_collator=collator)</div>
+<div class="stack">
+<div class="card" style="--i:0"><p class="tag">On a free T4</p><p class="big">~2 min</p><p class="ct-s">60 steps · 320 examples × 3 epochs</p></div>
+<div class="card tight" style="--i:1"><p class="ct-s"><b>Loss:</b> ~0.15 at step 5, under 0.01 by step 15. Eval loss 0.004 → 0.003.</p></div>
+</div>
+</div>
+<aside>Most of the lab went into data and configuration; the training call is one line. Verified: about 2 minutes per adapter on a T4 with fp16. During training, ask: how many steps until the loss is near zero?</aside>
+</section>

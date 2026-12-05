@@ -1,0 +1,13 @@
+<section id="s1-why">
+<div class="head">
+<p class="eyebrow">1 · Why fine-tune?</p>
+<h2>A prompt asks; fine-tuning changes the default</h2>
+</div>
+<div class="grid3">
+<div class="card why" style="--i:0"><p class="tag o">Prompting</p><h3>A request</h3><p class="ct">The model has seen millions of chatty answers and only a few lines of our rules. The format depends on how persuasive the prompt is.</p></div>
+<div class="card what" style="--i:1"><p class="tag b">Constrained decoding</p><h3>Syntax only</h3><p class="ct">JSON mode or grammars guarantee valid <i>syntax</i>. They would still put the balance in <span class="mono">amount</span>.</p></div>
+<div class="card how" style="--i:2"><p class="tag">Fine-tuning</p><h3>New default</h3><p class="ct">Hundreds of examples make our keys, enums, nulls and normalisation the model's <i>habit</i>.</p></div>
+</div>
+<p class="analogy">Use them together in production: fine-tuning for the <b>values</b>, validation or constrained decoding for the <b>syntax</b>.</p>
+<aside>Answer the inevitable question 'why not just a bigger model or JSON mode'. Bigger models cost more per call; at volume a 0.5B model plus a 35 MB adapter is very cheap. JSON mode fixes syntax, not semantics.</aside>
+</section>

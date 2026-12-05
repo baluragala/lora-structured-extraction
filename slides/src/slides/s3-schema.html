@@ -1,0 +1,17 @@
+<section id="s3-schema">
+<div class="head">
+<p class="eyebrow">3 · Adapter A</p>
+<h2>The payment contract</h2>
+</div>
+<table class="tbl-s">
+<tr class="hd"><th style="width:22%">Key</th><th style="width:40%">Type / values</th><th style="width:38%">Rule</th></tr>
+<tr><td class="mono">amount</td><td>number</td><td>the amount <b>paid</b>, not the balance or a fee</td></tr>
+<tr><td class="mono">currency</td><td class="mono">INR | USD | EUR | GBP</td><td>from ₹ / Rs / $ / € / £</td></tr>
+<tr><td class="mono">payment_method</td><td class="mono">UPI | credit_card | debit_card | net_banking | wallet | bank_transfer</td><td>NEFT / IMPS → bank_transfer</td></tr>
+<tr><td class="mono">transaction_id</td><td>string | null</td><td>copied exactly, never invented</td></tr>
+<tr><td class="mono">payee</td><td>string | null</td><td></td></tr>
+<tr><td class="mono">date</td><td class="mono">YYYY-MM-DD | null</td><td>from any written format</td></tr>
+<tr><td class="mono">status</td><td class="mono">success | failed | pending | refunded</td><td></td></tr>
+</table>
+<aside>Read the rules column: that's where the difficulty lives. Every row is a decision the model must learn from examples, not from this table.</aside>
+</section>

@@ -1,0 +1,18 @@
+<section id="s8-drift" class="alt">
+<div class="head">
+<p class="eyebrow">8 · Drift detection</p>
+<h2>The world moves even when the model doesn't</h2>
+</div>
+<table class="tbl">
+<tr class="hd"><th>Signal</th><th>Validation (training distribution)</th><th>Next week</th></tr>
+<tr><td>Mean message length</td><td>102 chars</td><td>174 chars</td></tr>
+<tr class="band"><td><b>Length PSI</b> (&gt;0.25 = drifted)</td><td><b>0.08</b></td><td><b>0.77</b></td></tr>
+<tr><td>Unseen-word share</td><td>2%</td><td>43%</td></tr>
+<tr><td>Field accuracy</td><td>1.00</td><td>0.96</td></tr>
+</table>
+<div class="grid2">
+<p class="rule">Input signals fire <i>before</i> accuracy visibly drops, which is the point of monitoring them.</p>
+<p class="analogy">Respond: sample and label new traffic → retrain the adapter → re-run the <b>same</b> test suite → promote <span class="mono">payment@v2</span>.</p>
+</div>
+<aside>Next week's traffic has forwarded email threads, Hinglish messages and a new payment method, BNPL, that the schema can't express, so the model silently maps it to an existing value. The PSI uses 5 bins because with about 40 rows more bins give false alarms; we saw exactly that in testing.</aside>
+</section>

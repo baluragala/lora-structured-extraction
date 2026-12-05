@@ -39,7 +39,7 @@ md(r"""
 **LW4 · Session 1 · Hands-on engineering lab (120 min)**
 
 <a href="https://colab.research.google.com/github/baluragala/lora-structured-extraction/blob/main/LoRA_Structured_Extraction_LW4_S1.ipynb" target="_parent"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab"/></a>
-&nbsp; [📂 GitHub repo](https://github.com/baluragala/lora-structured-extraction) · [🎙 Instructor script](https://github.com/baluragala/lora-structured-extraction/blob/main/teaching-script.md)
+&nbsp; [▶ Slides](https://baluragala.github.io/lora-structured-extraction/slides/) · [📂 GitHub repo](https://github.com/baluragala/lora-structured-extraction) · [🎙 Instructor script](https://github.com/baluragala/lora-structured-extraction/blob/main/teaching-script.md)
 
 > **Opened from the badge?** Choose **File ▸ Save a copy in Drive** first, so your changes and outputs are kept.
 

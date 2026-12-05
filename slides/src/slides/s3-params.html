@@ -1,0 +1,14 @@
+<section id="s3-params" class="alt">
+<div class="head">
+<p class="eyebrow">3 · Trainable vs frozen</p>
+<h2>We train 1.75% of the model, and prove the rest never moves</h2>
+</div>
+<div class="grid3">
+<div class="card" style="--i:0"><p class="tag b">Trainable (LoRA A/B)</p><p class="big">8.8M</p><p class="ct-s">1.75% of parameters</p></div>
+<div class="card" style="--i:1"><p class="tag">Frozen (base)</p><p class="big" style="color:#14213D">494M</p><p class="ct-s">98.25%, <span class="mono">requires_grad=False</span></p></div>
+<div class="card" style="--i:2"><p class="tag o">Saved adapter</p><p class="big" style="color:#B5541A">35 MB</p><p class="ct-s">vs ~1 GB for a full fp16 copy</p></div>
+</div>
+<div class="code">Base-weight fingerprint before training: 0f94fd952e4b086e
+Base-weight fingerprint after training : 0f94fd952e4b086e     ← identical: the base never changed</div>
+<aside>Ask the prediction first: what percentage will be trainable? Most people guess 10 to 50 percent. The fingerprint is a SHA-256 over the first frozen projection weights, computed before and after training; it's identical, so everything learned lives in the adapter.</aside>
+</section>

@@ -1,0 +1,23 @@
+<section id="s7-position" class="alt">
+<div class="head">
+<p class="eyebrow">7 · Where DPO fits</p>
+<h2>It complements SFT; it doesn't replace it</h2>
+</div>
+<div class="grid2">
+<div class="code" style="font-size:21px">from trl import DPOConfig, DPOTrainer
+trainer = DPOTrainer(
+    model=sft_model_with_adapter,  # start from SFT
+    ref_model=None,                # PEFT: base = reference
+    args=DPOConfig(beta=0.1, learning_rate=5e-6,
+                   num_train_epochs=1, ...),
+    train_dataset=pairs,           # prompt/chosen/rejected
+    tokenizer=tokenizer)</div>
+<div class="stack">
+<div class="card tight" style="--i:0"><p class="ct-s"><b>Order:</b> SFT teaches the task, then DPO refines preferences.</p></div>
+<div class="card tight" style="--i:1"><p class="ct-s"><b>β</b> limits drift from the reference: smaller means bolder updates.</p></div>
+<div class="card tight" style="--i:2"><p class="ct-s"><b>Not a fix for wrong labels</b>, and not a substitute for §6 evaluation.</p></div>
+<div class="card tight" style="--i:3"><p class="ct-s">A preference-tuned model can be <b>more fluent and still wrong</b>.</p></div>
+</div>
+</div>
+<aside>Show the snippet only. Key message: DPO is a refinement step, after the model can do the task, and objective evaluation still decides whether it's better.</aside>
+</section>

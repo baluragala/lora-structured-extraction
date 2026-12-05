@@ -1,0 +1,9 @@
+<section id="cp6" class="dark">
+<div class="head"><p class="eyebrow">Checkpoint 6 · Production</p></div>
+<p class="question">A record passes strict schema validation and the grounding check. Name one failure that can still slip through, and the control that would catch it.</p>
+<div class="answer fragment">
+<p class="tag">Model answer</p>
+<p class="ans">A <b>normalised</b> field can be wrong while the schema stays valid: <span class='mono'>status</span> “success” for a still-processing payment, or GPay mapped to <span class='mono'>bank_transfer</span>. Grounding can't check normalised values. Catch them with <b>business rules</b>, <b>sampled human review</b> of logged outputs, and a <b>labelled test set</b> that includes such phrasings.</p>
+</div>
+<aside>Several answers are valid; push for a concrete control rather than 'more testing'.</aside>
+</section>

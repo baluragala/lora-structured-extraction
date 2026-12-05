@@ -1,0 +1,18 @@
+<section id="s4-results" class="alt">
+<div class="head">
+<p class="eyebrow">4 · Adapter B results</p>
+<h2>All four hard cases right (verified T4 run)</h2>
+</div>
+<table class="tbl-s">
+<tr class="hd"><th style="width:36%">Input</th><th style="width:32%">Base</th><th style="width:32%">Adapter B</th></tr>
+<tr><td>Customer here - new address is 150 Victoria Street, London SW1A 1AA…</td><td class="no mono">"street": null, "city": null</td><td class="ok mono">"150 Victoria Street", "London" ✓</td></tr>
+<tr><td>Deliver to Aarav Singh at 7870 Oak Avenue, Denver 80255… Call +1 512…</td><td class="no mono">"name": null, "state": "United States"</td><td class="ok mono">"Aarav Singh", state null ✓</td></tr>
+<tr><td>Address: #233, 100 Feet Road (opp. City Mall), Ahmedabad… for Harry Das</td><td class="no mono">"street": "100 Feet Road", name null</td><td class="ok mono">"#233, 100 Feet Road", "Harry Das" ✓</td></tr>
+<tr><td>I'm moving to Ahmedabad, IN next month, can you deliver there?</td><td class="no mono">"name": "I am", "street": ""</td><td class="ok mono">city only, rest null ✓</td></tr>
+</table>
+<div class="grid2">
+<p class="analogy">Two skills, 35 MB each, one shared 0.5B base.</p>
+<p class="rule">Full fine-tuning: 2 × 1 GB here, 2 × 14 GB at 7B. That difference is why adapters exist.</p>
+</div>
+<aside>Real rows from section 4. The city-only case is my favourite: the base invents 'I am' as a name; the adapter correctly returns nulls.</aside>
+</section>

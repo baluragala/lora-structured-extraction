@@ -1,0 +1,9 @@
+<section id="cp2" class="dark">
+<div class="head"><p class="eyebrow">Checkpoint 2 · Masking</p></div>
+<p class="question">We forget to mask the prompt. Training loss still falls nicely. What goes wrong, and how would you notice?</p>
+<div class="answer fragment">
+<p class="tag">Model answer</p>
+<p class="ans">Most of the gradient goes into re-predicting the fixed system prompt, so <b>less signal reaches the answer</b> and the loss looks better than the task performance is. You notice it in <b>task metrics</b> (field accuracy, exact match), not in the loss curve. Loss measures what you train on, not what you care about.</p>
+</div>
+<aside>Good moment to plant the idea that loss is not accuracy, which returns in section 3 and section 6.</aside>
+</section>

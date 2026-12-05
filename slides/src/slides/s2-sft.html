@@ -1,0 +1,18 @@
+<section id="s2-sft">
+<div class="head">
+<p class="eyebrow">2 · Supervised fine-tuning</p>
+<h2>The data is the specification</h2>
+</div>
+<div class="grid2">
+<div class="card why" style="--i:0"><p class="tag o">What SFT does</p><p class="ct">Show the model many <b>(input → ideal output)</b> pairs and nudge its weights so the ideal output becomes more likely.</p></div>
+<div class="card what" style="--i:1"><p class="tag b">What it learns</p><p class="ct">Whatever is <b>consistent</b> in the labels: the keys, the formats, the nulls, and also every <b>mistake</b> you made.</p></div>
+</div>
+<div class="grid4">
+<div class="card tight" style="--i:2"><p class="tag">Payment</p><p class="ct-s">320 train · 40 val · 54 test</p></div>
+<div class="card tight" style="--i:3"><p class="tag">Address</p><p class="ct-s">320 train · 40 val · 54 test</p></div>
+<div class="card tight" style="--i:4"><p class="tag">Edge patterns</p><p class="ct-s">~25% of training rows</p></div>
+<div class="card tight" style="--i:5"><p class="tag">Challenge</p><p class="ct-s">14 never-seen phrasings per task</p></div>
+</div>
+<p class="rule">The model learns from the data, not from our intentions.</p>
+<aside>Synthetic but realistic data: bank SMS styles, receipts, chatty customers; Indian, US and UK addresses. The challenge rows are held out on purpose; we'll need them in section 6.</aside>
+</section>

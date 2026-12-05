@@ -1,0 +1,9 @@
+<section id="cp5" class="dark">
+<div class="head"><p class="eyebrow">Checkpoint 5 · Valid vs correct</p></div>
+<p class="question">Training loss was ~0.003 and the in-distribution test showed 100% exact match. Name two reasons the payment adapter still scored only 36% on challenge rows.</p>
+<div class="answer fragment">
+<p class="tag">Model answer</p>
+<p class="ans">(1) The training data covered a <b>narrow set of templates</b>, so the model learned those patterns rather than the general skill: lakh formatting, <span class='mono'>/-</span> suffixes and GPay were never seen. (2) The in-distribution test shared the training templates, so it <b>measured memorisation</b>. Low loss and a familiar test set both describe <i>the training distribution</i>, not the world.</p>
+</div>
+<aside>Connect back to checkpoint 2 and the loss-curve slide. The fix is data coverage plus a held-out test set, not more epochs.</aside>
+</section>

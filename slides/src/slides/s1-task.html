@@ -1,0 +1,18 @@
+<section id="s1-task">
+<div class="head">
+<p class="eyebrow">1 · The task</p>
+<h2>Unstructured text in, a strict contract out</h2>
+</div>
+<div class="flow">
+<div class="card" style="--i:0"><p class="tag">Input · bank SMS</p><p class="ct">A/c XX2301 debited ₹962 on 23-Nov-2026 for HDFC Credit Card XX7618 payment to Apollo Pharmacy. Ref TXN9DE2B6C27B. Avl Bal: ₹1,33,171.75.</p></div>
+<p class="arrow">→</p>
+<div class="card" style="--i:1"><p class="tag b">Output · payment JSON</p>
+<p class="json">{"amount": 962, "currency": "INR",
+ "payment_method": "credit_card",
+ "transaction_id": "TXN9DE2B6C27B",
+ "payee": "Apollo Pharmacy",
+ "date": "2026-11-23", "status": "success"}</p></div>
+</div>
+<p class="rule">The contract: exact keys, normalised values (₹ → INR, ISO dates, fixed enums), and <span class="mono">null</span> for anything not stated. Never invent a value.</p>
+<aside>Make the contract concrete. Downstream code will do json.loads and then use amount as a number, currency as an enum, date as ISO. Note the balance: a second amount that must NOT be extracted. Ask: what would a careless extractor put in amount?</aside>
+</section>

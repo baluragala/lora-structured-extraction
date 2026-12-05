@@ -1,0 +1,20 @@
+<section id="s9-workflow">
+<div class="head">
+<p class="eyebrow">9 · Consolidation</p>
+<h2>The workflow we built</h2>
+</div>
+<div class="flow">
+<div class="card why" style="--i:0"><p class="tag o">Data</p><p class="ct-s">gold JSON, nulls, edge cases, linted</p></div><p class="arrow">→</p>
+<div class="card what" style="--i:1"><p class="tag b">Format</p><p class="ct-s">chat template · tokens · response-only labels</p></div><p class="arrow">→</p>
+<div class="card how" style="--i:2"><p class="tag">Train</p><p class="ct-s">4-bit base + LoRA r=16 · ~2 min/adapter</p></div><p class="arrow">→</p>
+<div class="card" style="--i:3"><p class="tag">Serve</p><p class="ct-s">one base, set_adapter per request</p></div><p class="arrow">→</p>
+<div class="card hot" style="--i:4"><p class="tag b">Evaluate</p><p class="ct-s">structure <b>and</b> semantics, on new phrasings</p></div><p class="arrow">→</p>
+<div class="card" style="--i:5"><p class="tag">Operate</p><p class="ct-s">validate · ground · log · drift · retrain</p></div>
+</div>
+<table class="tbl-s">
+<tr class="hd"><th>Exact match</th><th>Base</th><th>Adapter, familiar</th><th>Adapter, never-seen</th></tr>
+<tr><td>Payment</td><td>0%</td><td>100%</td><td>36%</td></tr>
+<tr><td>Address</td><td>0%</td><td>100%</td><td>71%</td></tr>
+</table>
+<aside>Walk the pipeline once, left to right, and land on the table: three columns, three different stories about the same model.</aside>
+</section>

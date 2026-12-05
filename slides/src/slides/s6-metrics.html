@@ -1,0 +1,17 @@
+<section id="s6-metrics">
+<div class="head">
+<p class="eyebrow">6 · Evaluation</p>
+<h2>Every metric is blind to something</h2>
+</div>
+<table class="tbl-s">
+<tr class="hd"><th style="width:22%">Metric</th><th style="width:40%">Question</th><th style="width:38%">Misses</th></tr>
+<tr><td>JSON validity</td><td>Does <span class="mono">json.loads(reply)</span> work?</td><td>whether the content is right</td></tr>
+<tr><td>Schema validity</td><td>Keys, types, enums (pydantic, strict)</td><td>whether the <i>values</i> are right</td></tr>
+<tr><td>Completeness</td><td>Share of schema keys present</td><td>correctness</td></tr>
+<tr><td>Field accuracy</td><td>Share of fields equal to gold</td><td>which errors matter most</td></tr>
+<tr><td>Exact match</td><td>Is the whole record right?</td><td>partial credit</td></tr>
+<tr class="band"><td><b>Silent failure</b></td><td>Schema-valid <b>but</b> a value is wrong</td><td>nothing: the dangerous bucket</td></tr>
+<tr><td>Ungrounded</td><td>A copied value that isn't in the input</td><td>normalised fields</td></tr>
+</table>
+<aside>Read the Misses column aloud. The point is that the metrics complement one another; no single number tells you the model is right.</aside>
+</section>

@@ -1,0 +1,15 @@
+<section id="s6-silent" class="alt">
+<div class="head">
+<p class="eyebrow">6 · Silent failures</p>
+<h2>Every format check is green, and the record is wrong</h2>
+</div>
+<table class="tbl-s">
+<tr class="hd"><th style="width:44%">Input (challenge row)</th><th style="width:56%">Wrong field: predicted ≠ gold</th></tr>
+<tr><td>Please don't use my old address (22 MG Road, Pune). Ship to 20 Lake View Road, Kochi…</td><td class="no mono">street "22 MG Road" ≠ "20 Lake View Road" · city "Pune" ≠ "Kochi"</td></tr>
+<tr><td>Ship to Priya Williams c/o James Rao, 20 Park Street, Kolkata…</td><td class="no mono">street "C/o James Rao" ≠ "20 Park Street"</td></tr>
+<tr><td>sent 2500 rupees to Farhan on GPay just now</td><td class="no mono">payment_method "bank_transfer" ≠ "UPI"</td></tr>
+<tr><td>Rs 1,20,000 transferred to Cult.fit by NEFT… UTR 608381020952</td><td class="no mono">transaction_id "URT_608381020952" ≠ "608381020952"</td></tr>
+<tr><td>yesterday I paid Urban Company $43.56… it still says processing</td><td class="no mono">status "success" ≠ "pending"</td></tr>
+</table>
+<aside>Real silent failures from section 6c. Each is valid JSON that passes the strict schema. The old-versus-new address one would ship a parcel to the wrong city. The mangled UTR is caught by the grounding check, the only automated check that flags it.</aside>
+</section>

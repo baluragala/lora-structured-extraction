@@ -1,0 +1,104 @@
+{
+ "title": "LoRA Fine-Tuning for Structured Information Extraction · LW4 S1",
+ "order": [
+  "cover",
+  "map",
+  "howto",
+  "setup",
+  "s1-task",
+  "s1-predict",
+  "s1-failures",
+  "s1-numbers",
+  "s1-why",
+  "s2-sft",
+  "s2-pipeline",
+  "s2-template",
+  "s2-masking",
+  "s2-bad",
+  "cp2",
+  "s3-schema",
+  "s3-quant",
+  "s3-lora",
+  "s3-params",
+  "s3-train",
+  "s3-loss",
+  "s3-before-after",
+  "cp3",
+  "s4-address",
+  "s4-results",
+  "s5-serving",
+  "s5-wrong",
+  "cp4",
+  "s6-metrics",
+  "s6-indist",
+  "s6-challenge",
+  "s6-silent",
+  "s6-defenses",
+  "cp5",
+  "s7-pref",
+  "s7-dpo",
+  "s7-position",
+  "s8-pipeline",
+  "s8-drift",
+  "cp6",
+  "s9-workflow",
+  "s9-takeaways",
+  "close"
+ ],
+ "sections": {
+  "s0": {
+   "description": "Framing: the task, the map and setup.",
+   "start": "cover"
+  },
+  "s1": {
+   "description": "1. Baseline model behaviour",
+   "start": "s1-task"
+  },
+  "s2": {
+   "description": "2. Preparing the SFT dataset",
+   "start": "s2-sft"
+  },
+  "s3": {
+   "description": "3. Adapter A: payment",
+   "start": "s3-schema"
+  },
+  "s4": {
+   "description": "4. Adapter B: address",
+   "start": "s4-address"
+  },
+  "s5": {
+   "description": "5. Adapter switching",
+   "start": "s5-serving"
+  },
+  "s6": {
+   "description": "6. Evaluation",
+   "start": "s6-metrics"
+  },
+  "s7": {
+   "description": "7. Alignment with DPO",
+   "start": "s7-pref"
+  },
+  "s8": {
+   "description": "8. Production patterns",
+   "start": "s8-pipeline"
+  },
+  "s9": {
+   "description": "9. Consolidation",
+   "start": "s9-workflow"
+  }
+ },
+ "faces": {
+  "space-grotesk": {
+   "family": "Space Grotesk",
+   "href": "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500..700&display=swap"
+  },
+  "ibm-plex-sans": {
+   "family": "IBM Plex Sans",
+   "href": "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600&display=swap"
+  },
+  "jetbrains-mono": {
+   "family": "JetBrains Mono",
+   "href": "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap"
+  }
+ }
+}

@@ -1,0 +1,20 @@
+<section id="s7-pref" class="alt">
+<div class="head">
+<p class="eyebrow">7 · Beyond right answers</p>
+<h2>Preference data: better vs worse</h2>
+</div>
+<div class="grid2">
+<div class="card what" style="--i:0"><p class="tag b">Chosen</p><p class="json">{"amount": 227.5, "currency": "INR",
+ "payment_method": "credit_card",
+ "transaction_id": "TXNB34C795A8C", ...}</p></div>
+<div class="card why" style="--i:1"><p class="tag o">Rejected</p><p class="json">Sure! Here is the extracted payment
+information: {"amount": 227.5, ...}
+Let me know if you need anything else.</p></div>
+</div>
+<table class="tbl-s">
+<tr class="hd"><th>Rejected type</th><th>Valid JSON?</th><th>What's worse</th></tr>
+<tr><td>extra_prose · hallucinated_id · balance_as_amount</td><td>sometimes</td><td>noise, invention, the wrong number</td></tr>
+<tr><td>missing_field · wrong_types</td><td>yes</td><td>incomplete, or the wrong types</td></tr>
+</table>
+<aside>SFT says: here is the right answer. Preferences say: this is better than that. Both outputs can be valid JSON; one is more useful. Preference data is often cheaper to collect, because reviewers only pick the better of two outputs.</aside>
+</section>

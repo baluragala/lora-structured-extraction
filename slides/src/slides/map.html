@@ -1,0 +1,19 @@
+<section id="map" class="alt">
+<div class="head">
+<p class="eyebrow">Session map</p>
+<h2>Nine sections, one notebook</h2>
+</div>
+<table class="tbl-s">
+<tr class="hd"><th style="width:6%">§</th><th style="width:34%">Section</th><th style="width:10%">Min</th><th style="width:50%">You will see</th></tr>
+<tr><td>1</td><td>Baseline behaviour</td><td>10</td><td>The base model failing in four distinct ways</td></tr>
+<tr><td>2</td><td>Preparing the SFT dataset</td><td>20</td><td>Chat templates, tokens, response-only loss masking, good vs bad samples</td></tr>
+<tr><td>3</td><td>Adapter A · payment</td><td>30</td><td>4-bit loading, LoRA knobs, trainable vs frozen, the loss curve</td></tr>
+<tr><td>4</td><td>Adapter B · address</td><td>20</td><td>Same base, a second independent adapter</td></tr>
+<tr><td>5</td><td>Adapter switching</td><td>10</td><td>One model, three behaviours</td></tr>
+<tr class="band"><td>6</td><td>Evaluation</td><td>15</td><td>JSON validity, field accuracy, completeness, <b>silent failures</b></td></tr>
+<tr><td>7</td><td>Alignment with DPO</td><td>10</td><td>Chosen vs rejected, one DPO loss computed on our model</td></tr>
+<tr><td>8</td><td>Production patterns</td><td>5</td><td>Schema validation, logging, drift detection</td></tr>
+<tr><td>9</td><td>Consolidation</td><td>5</td><td>The whole workflow, with real numbers</td></tr>
+</table>
+<aside>Walk the map quickly. Evaluation (section 6) is highlighted on purpose: it is where the session's main lesson lands. Everything runs in one Colab notebook on a free T4; the whole notebook takes about 12 minutes of compute, so most of our time goes to understanding, not waiting.</aside>
+</section>

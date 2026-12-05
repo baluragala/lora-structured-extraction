@@ -1,0 +1,16 @@
+<section id="s2-template">
+<div class="head">
+<p class="eyebrow">2 · Chat template + tokens</p>
+<h2>What the model actually reads</h2>
+</div>
+<div class="code">&lt;|im_start|&gt;system
+Extract the payment details ... Use null for anything the message does not state.&lt;|im_end|&gt;
+&lt;|im_start|&gt;user
+Transaction under process: ₹ 12,042.25 to Tata Power using credit card ending 3329.&lt;|im_end|&gt;
+&lt;|im_start|&gt;assistant
+{"amount": 12042.25, "currency": "INR", "payment_method": "credit_card", "transaction_id": null,
+ "payee": "Tata Power", "date": null, "status": "pending"}&lt;|im_end|&gt;</div>
+<p class="ct">The tail as tokens: <span class="tok">"</span><span class="tok">pay</span><span class="tok">ee</span><span class="tok">":</span><span class="tok"> "</span><span class="tok">T</span><span class="tok">ata</span><span class="tok"> Power</span><span class="tok">",</span> … <span class="tok">pending</span><span class="tok">"}</span><span class="tok">&lt;|im_end|&gt;</span></p>
+<p class="rule">Numbers split into several tokens, so <span class="mono">12042.25</span> is several predictions in a row. Amounts are the hardest field.</p>
+<aside>This is the exact rendering from notebook section 2b and 2c. Point at the assistant cue: '<|im_start|>assistant' means 'now you speak'. Compact JSON matters because punctuation costs tokens too.</aside>
+</section>

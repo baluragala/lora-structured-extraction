@@ -1,0 +1,1007 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LoRA Fine-Tuning for Structured Information Extraction · LW4 S1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500..700&family=IBM+Plex+Sans:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* ---------- presenter shell ---------- */
+html, body { margin: 0; height: 100%; background: #0E1626; overflow: hidden; }
+#viewport { position: fixed; inset: 0 0 56px 0; display: flex; align-items: center; justify-content: center; }
+#canvas { width: 1920px; height: 1080px; position: relative; transform-origin: center center; flex: none;
+           box-shadow: 0 10px 60px rgba(0,0,0,.45); }
+#canvas > section { position: absolute; inset: 0; box-sizing: border-box; overflow: hidden; display: none !important; }
+#canvas > section.active { display: flex !important; }
+#canvas > section aside { display: none; }
+#canvas h1, #canvas h2, #canvas h3, #canvas p, #canvas ul, #canvas ol, #canvas table { margin: 0; }
+#canvas table { border-collapse: collapse; }
+#canvas th, #canvas td { padding: .35em .6em; text-align: left; border-bottom: 1px solid rgba(20,33,61,.15); }
+#canvas ol, #canvas ul { padding-left: 1.4em; }
+
+#bar { position: fixed; left: 0; right: 0; bottom: 0; height: 56px; display: flex; align-items: center; gap: 8px;
+        padding: 0 16px; background: #0E1626; color: #D5DCEA; font: 15px/1 'IBM Plex Sans', Arial, sans-serif; }
+#bar button { background: #1E2D4F; color: #F7F5EF; border: 1px solid #34497A; border-radius: 8px;
+              padding: 8px 14px; font: inherit; cursor: pointer; }
+#bar button:hover { background: #2B3F6A; }
+#count { min-width: 72px; text-align: center; }
+#progress { position: fixed; left: 0; bottom: 56px; height: 4px; background: #F2A766; transition: width .25s; }
+#hint { margin-left: auto; opacity: .7; }
+#notes { position: fixed; left: 16px; right: 16px; bottom: 72px; max-height: 32vh; overflow: auto; display: none;
+          background: #F7F5EF; color: #14213D; border-radius: 12px; padding: 16px 20px;
+          font: 17px/1.5 'IBM Plex Sans', Arial, sans-serif; box-shadow: 0 8px 40px rgba(0,0,0,.4); }
+#notes.show { display: block; }
+#notes b { color: #B5541A; }
+#menu { position: fixed; top: 0; left: 0; bottom: 56px; width: min(420px, 90vw); overflow: auto; display: none;
+         background: #14213D; padding: 12px; box-sizing: border-box; }
+#menu.show { display: block; }
+#menu button { display: block; width: 100%; text-align: left; background: none; border: 0; color: #D5DCEA;
+               padding: 8px 10px; border-radius: 6px; font: 15px/1.3 'IBM Plex Sans', Arial, sans-serif; cursor: pointer; }
+#menu button:hover, #menu button.here { background: #1E2D4F; color: #fff; }
+#menu button span { display: inline-block; width: 28px; opacity: .6; }
+.menu-group { color: #F2A766; font: 600 12px/1 'IBM Plex Sans', Arial, sans-serif; letter-spacing: 2px;
+               text-transform: uppercase; margin: 14px 10px 6px; }
+@media (max-width: 640px) { #hint { display: none; } #bar { gap: 4px; padding: 0 8px; } #bar button { padding: 8px 10px; } }
+
+/* ---------- deck styles (slides/src/deck.css) ---------- */
+:root {
+  --ink: #14213D;
+  --paper: #F7F5EF;
+  --paper2: #ECE8DD;
+  --body: #3D4558;
+  --orange: #B5541A;
+  --orange-soft: #F6E3D3;
+  --orange-light: #F2A766;
+  --blue: #2B6CB0;
+  --blue-soft: #DCE8F5;
+  --line: #D9D3C4;
+  --card: #FFFDF8;
+  --dark-card: #1E2D4F;
+  --dark-line: #34497A;
+  --dark-text: #D5DCEA;
+}
+
+section {
+  background: var(--paper);
+  color: var(--body);
+  font-family: 'IBM Plex Sans', Arial, sans-serif;
+  padding: 128px;
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+section.alt { background: var(--paper2); }
+section.dark { background: var(--ink); color: var(--dark-text); }
+section.accent { background: var(--orange-soft); }
+section.center { justify-content: center; }
+
+/* ---------- type scale: 120 / 64 / 36 / 28 / 24 ---------- */
+h1 { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 120px; font-weight: 700; line-height: 1.02; color: var(--ink); }
+h2 { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 64px; font-weight: 700; line-height: 1.1; color: var(--ink); }
+h3 { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 36px; font-weight: 600; line-height: 1.2; color: var(--ink); }
+section.dark h1, section.dark h2, section.dark h3 { color: var(--paper); }
+p { font-size: 28px; line-height: 1.45; }
+
+.head { display: flex; flex-direction: column; gap: 12px; }
+.eyebrow { font-size: 24px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: var(--orange); }
+section.dark .eyebrow { color: var(--orange-light); }
+.lead { font-size: 36px; line-height: 1.4; color: var(--ink); }
+section.dark .lead { color: var(--dark-text); }
+.small { font-size: 24px; line-height: 1.4; }
+.ink { color: var(--ink); }
+
+/* ---------- layout ---------- */
+.row { display: flex; gap: 32px; }
+.grow { flex: 1; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 32px; }
+.grid4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 24px; }
+.stack { display: flex; flex-direction: column; gap: 20px; }
+
+/* ---------- cards ---------- */
+.card {
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: rise 500ms ease-out both;
+  animation-delay: calc(var(--i, 0) * 110ms);
+}
+section.dark .card { background: var(--dark-card); border-color: var(--dark-line); }
+.card.why { border-top: 8px solid var(--orange); }
+.card.what { border-top: 8px solid var(--blue); }
+.card.how { border-top: 8px solid var(--ink); }
+.card.hot { background: var(--blue-soft); border-color: var(--blue); }
+.card.tight { padding: 20px 32px; }
+.card.line { flex-direction: row; align-items: center; gap: 24px; padding: 20px 28px; }
+.tag { font-size: 24px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--ink); }
+.tag.o { color: var(--orange); }
+.tag.b { color: var(--blue); }
+section.dark .tag { color: var(--orange-light); }
+.ct { font-size: 28px; line-height: 1.45; }
+.ct-s { font-size: 24px; line-height: 1.4; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0px); }
+}
+
+/* ---------- callouts ---------- */
+.analogy {
+  background: var(--orange-soft);
+  border-radius: 16px;
+  padding: 24px 32px;
+  font-size: 28px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+section.dark .analogy { background: #3A2E2A; color: #F6E3D3; }
+section.alt .analogy { background: var(--card); border: 2px solid var(--orange-light); }
+.rule {
+  border-left: 8px solid var(--blue);
+  padding: 8px 0 8px 32px;
+  font-size: 32px;
+  line-height: 1.4;
+  font-weight: 600;
+  color: var(--ink);
+}
+section.dark .rule { border-left-color: var(--orange-light); color: var(--paper); }
+
+/* ---------- tables ---------- */
+.tbl { width: 100%; font-size: 26px; color: var(--body); }
+.tbl-s { width: 100%; font-size: 24px; color: var(--body); }
+tr.hd { background: var(--ink); }
+.hd th { color: var(--paper); }
+tr.band { background: var(--blue-soft); }
+
+/* ---------- numbers & code ---------- */
+.big { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 120px; font-weight: 700; line-height: 1; color: var(--blue); }
+.big-before { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 64px; font-weight: 600; line-height: 1; color: var(--orange); }
+.code {
+  background: var(--ink);
+  color: #E6EAF2;
+  border-radius: 16px;
+  padding: 28px 32px;
+  font-family: 'JetBrains Mono', 'Courier New', monospace;
+  font-size: 24px;
+  line-height: 1.55;
+}
+.mono { font-family: 'JetBrains Mono', 'Courier New', monospace; }
+.step { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 44px; font-weight: 700; line-height: 1; color: var(--blue); }
+
+/* ---------- checkpoints ---------- */
+.question { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 44px; font-weight: 600; line-height: 1.3; color: var(--paper); }
+.answer {
+  background: var(--dark-card);
+  border-left: 8px solid var(--orange-light);
+  border-radius: 12px;
+  padding: 32px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ans { font-size: 28px; line-height: 1.5; color: var(--dark-text); }
+
+/* ---------- click-to-reveal ---------- */
+.fragment { opacity: 0; transform: translateY(12px); transition: opacity 350ms ease-out, transform 350ms ease-out; }
+.fragment.visible { opacity: 1; transform: translateY(0px); }
+
+/* ---------- additions for the LoRA extraction deck ---------- */
+.json { background: var(--ink); color: #E6EAF2; border-radius: 12px; padding: 18px 24px;
+        font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 21px; line-height: 1.5; white-space: pre-wrap; }
+.bad { color: #E07A5F; font-weight: 600; }
+.good { color: #2A9D8F; font-weight: 600; }
+section.dark .good { color: #7FD1C4; }
+td.ok { color: #1F7A6E; font-weight: 600; }
+td.no { color: #B5541A; font-weight: 600; }
+.tok { display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 20px; padding: 3px 6px; margin: 2px;
+       border-radius: 6px; background: #E4E1D8; color: #6B7280; }
+.tok.t { background: #C8F0E0; color: #14532D; font-weight: 600; }
+.flow { display: flex; align-items: stretch; gap: 14px; }
+.flow .card { flex: 1; }
+.arrow { font-size: 44px; color: var(--orange); align-self: center; }
+a { color: var(--blue); }
+section.dark a { color: var(--orange-light); }
+
+</style>
+</head>
+<body>
+<div id="viewport"><div id="canvas">
+<section id="cover" class="dark center">
+<div class="head">
+<p class="eyebrow">LW4 · Session 1 · Hands-on engineering lab · 120 min</p>
+<h1>LoRA Fine-Tuning for Structured Information Extraction</h1>
+</div>
+<p class="lead">Teach one small model two jobs with two tiny adapters, then prove what it learned and catch what it didn't.</p>
+<div class="row">
+<p class="analogy grow">Messy text in → <b>exact JSON</b> out. Adapter A reads <b>payments</b>, Adapter B reads <b>addresses</b>, and both share <b>one frozen base model</b>.</p>
+</div>
+<p class="small">Bala Krishna Ragala · <a href="https://colab.research.google.com/github/baluragala/lora-structured-extraction/blob/main/LoRA_Structured_Extraction_LW4_S1.ipynb">Open the lab in Colab</a> · <a href="https://github.com/baluragala/lora-structured-extraction">GitHub repo</a></p>
+<aside>Open with the promise: by the end we have one 0.5B model, two 35 MB adapters, and a measured answer to how good they really are. Position the session as an engineering lab: we change behaviour on purpose and measure every change. If we can't measure it, it didn't happen.</aside>
+</section>
+<section id="map" class="alt">
+<div class="head">
+<p class="eyebrow">Session map</p>
+<h2>Nine sections, one notebook</h2>
+</div>
+<table class="tbl-s">
+<tr class="hd"><th style="width:6%">§</th><th style="width:34%">Section</th><th style="width:10%">Min</th><th style="width:50%">You will see</th></tr>
+<tr><td>1</td><td>Baseline behaviour</td><td>10</td><td>The base model failing in four distinct ways</td></tr>
+<tr><td>2</td><td>Preparing the SFT dataset</td><td>20</td><td>Chat templates, tokens, response-only loss masking, good vs bad samples</td></tr>
+<tr><td>3</td><td>Adapter A · payment</td><td>30</td><td>4-bit loading, LoRA knobs, trainable vs frozen, the loss curve</td></tr>
+<tr><td>4</td><td>Adapter B · address</td><td>20</td><td>Same base, a second independent adapter</td></tr>
+<tr><td>5</td><td>Adapter switching</td><td>10</td><td>One model, three behaviours</td></tr>
+<tr class="band"><td>6</td><td>Evaluation</td><td>15</td><td>JSON validity, field accuracy, completeness, <b>silent failures</b></td></tr>
+<tr><td>7</td><td>Alignment with DPO</td><td>10</td><td>Chosen vs rejected, one DPO loss computed on our model</td></tr>
+<tr><td>8</td><td>Production patterns</td><td>5</td><td>Schema validation, logging, drift detection</td></tr>
+<tr><td>9</td><td>Consolidation</td><td>5</td><td>The whole workflow, with real numbers</td></tr>
+</table>
+<aside>Walk the map quickly. Evaluation (section 6) is highlighted on purpose: it is where the session's main lesson lands. Everything runs in one Colab notebook on a free T4; the whole notebook takes about 12 minutes of compute, so most of our time goes to understanding, not waiting.</aside>
+</section>
+<section id="howto">
+<div class="head">
+<p class="eyebrow">How we work today</p>
+<h2>Predict, run, compare</h2>
+</div>
+<div class="grid3">
+<div class="card why" style="--i:0"><p class="tag o">1 · Predict</p><h3>Commit to a guess</h3><p class="ct">Before each cell runs, say what you expect: the JSON, the loss, the percentage.</p></div>
+<div class="card what" style="--i:1"><p class="tag b">2 · Run</p><h3>Watch real output</h3><p class="ct">Every number in this deck comes from a verified run on a free Colab T4.</p></div>
+<div class="card how" style="--i:2"><p class="tag">3 · Compare</p><h3>Explain the gap</h3><p class="ct">Where your guess was wrong is where the learning is.</p></div>
+</div>
+<p class="rule">Dark <i>Checkpoint</i> slides: answer out loud first, then click to reveal.</p>
+<aside>Set the rhythm: predict, run, compare. Ask people to write predictions down; it makes the surprises stick. Checkpoint slides have a click-to-reveal answer.</aside>
+</section>
+<section id="setup" class="alt">
+<div class="head">
+<p class="eyebrow">Before we start</p>
+<h2>Open the notebook, start the GPU</h2>
+</div>
+<div class="grid2">
+<div class="stack">
+<div class="card line" style="--i:0"><p class="step">1</p><p class="ct">Open the lab from the <a href="https://colab.research.google.com/github/baluragala/lora-structured-extraction/blob/main/LoRA_Structured_Extraction_LW4_S1.ipynb">Colab badge</a> → <b>File ▸ Save a copy in Drive</b></p></div>
+<div class="card line" style="--i:1"><p class="step">2</p><p class="ct"><b>Runtime ▸ Change runtime type ▸ T4 GPU</b></p></div>
+<div class="card line" style="--i:2"><p class="step">3</p><p class="ct"><b>Run all</b>. The install cell stops on purpose.</p></div>
+<div class="card line" style="--i:3"><p class="step">4</p><p class="ct"><b>Runtime ▸ Restart session and run all</b></p></div>
+</div>
+<div class="stack">
+<table class="tbl-s">
+<tr class="hd"><th>Stack (pinned)</th><th>Role</th></tr>
+<tr><td class="mono">transformers 4.45.2</td><td>model, tokenizer, 4-bit loader</td></tr>
+<tr><td class="mono">peft 0.13.2</td><td>LoRA adapters</td></tr>
+<tr><td class="mono">trl 0.11.4</td><td>SFTTrainer, masking collator</td></tr>
+<tr><td class="mono">bitsandbytes 0.49.2</td><td>NF4 quantisation</td></tr>
+<tr><td class="mono">datasets · accelerate · evaluate</td><td>data, devices, metrics</td></tr>
+</table>
+<p class="analogy small">Colab asks to grant <span class="mono">HF_TOKEN</span>? Click <b>Cancel</b>: the model is public.</p>
+</div>
+</div>
+<aside>Get everyone running now; the install and model download happen while we talk about section 1. Why pinned versions: the SFTTrainer constructor has changed several times across trl releases. The install cell skips itself on the second run.</aside>
+</section>
+<section id="s1-task">
+<div class="head">
+<p class="eyebrow">1 · The task</p>
+<h2>Unstructured text in, a strict contract out</h2>
+</div>
+<div class="flow">
+<div class="card" style="--i:0"><p class="tag">Input · bank SMS</p><p class="ct">A/c XX2301 debited ₹962 on 23-Nov-2026 for HDFC Credit Card XX7618 payment to Apollo Pharmacy. Ref TXN9DE2B6C27B. Avl Bal: ₹1,33,171.75.</p></div>
+<p class="arrow">→</p>
+<div class="card" style="--i:1"><p class="tag b">Output · payment JSON</p>
+<p class="json">{"amount": 962, "currency": "INR",
+ "payment_method": "credit_card",
+ "transaction_id": "TXN9DE2B6C27B",
+ "payee": "Apollo Pharmacy",
+ "date": "2026-11-23", "status": "success"}</p></div>
+</div>
+<p class="rule">The contract: exact keys, normalised values (₹ → INR, ISO dates, fixed enums), and <span class="mono">null</span> for anything not stated. Never invent a value.</p>
+<aside>Make the contract concrete. Downstream code will do json.loads and then use amount as a number, currency as an enum, date as ISO. Note the balance: a second amount that must NOT be extracted. Ask: what would a careless extractor put in amount?</aside>
+</section>
+<section id="s1-predict" class="dark">
+<div class="head"><p class="eyebrow">Checkpoint 1 · Predict the base model</p></div>
+<p class="question">We send the bank SMS from the last slide to Qwen2.5-0.5B-Instruct with a careful prompt: exact keys, enums, ISO date, “ONLY JSON”. Which parts do you think it gets wrong?</p>
+<div class="answer fragment">
+<p class="tag">Model answer</p>
+<p class="ans">In our verified run the base model returned <b>parseable JSON</b> but <b>no fully correct record</b>: amount <span class='mono'>null</span> or the wrong number, <span class='mono'>INR</span> for dollar amounts, made-up method labels like <span class='mono'>wire_transfer</span>, amounts as strings. The syntax is easy; the <i>contract</i> is the hard part.</p>
+</div>
+<aside>Collect three or four guesses before revealing. Most people expect broken JSON; the surprise is that the JSON parses and the values are wrong.</aside>
+</section>
+<section id="s1-failures" class="alt">
+<div class="head">
+<p class="eyebrow">1 · Baseline</p>
+<h2>Four ways the base model fails</h2>
+</div>
+<table class="tbl-s">
+<tr class="hd"><th style="width:22%">Failure</th><th style="width:40%">Real base-model output (T4 run)</th><th style="width:38%">Why it hurts</th></tr>
+<tr><td><b>Wrong value</b></td><td class="mono">"amount": 134362</td><td>Input said <span class="mono">$343.62</span>. Looks fine, is wrong.</td></tr>
+<tr><td><b>Wrong normalisation</b></td><td class="mono">"currency": "INR" · "payment_method": "wire_transfer"</td><td>Breaks enums and joins downstream</td></tr>
+<tr><td><b>Wrong types</b></td><td class="mono">"amount": "15803.50"</td><td>A string where code expects a number</td></tr>
+<tr><td><b>Invented fields</b></td><td class="mono">"street": "1234 Main Street"</td><td>Input was “do you ship to Denver?”: pure hallucination</td></tr>
+</table>
+<p class="rule">Extra prose and code fences also appear, but the dangerous failures are the ones that <i>parse</i>.</p>
+<aside>These are real outputs from the verified run, section 1c and 3e of the notebook. Emphasise the bottom line: a crash is easy to notice; a plausible wrong value is not.</aside>
+</section>
+<section id="s1-numbers">
+<div class="head">
+<p class="eyebrow">1 · Baseline in numbers</p>
+<h2>Parseable is not correct</h2>
+</div>
+<div class="grid3">
+<div class="card" style="--i:0"><p class="tag">JSON parses</p><p class="big">90–100%</p><p class="ct-s">base model, both tasks</p></div>
+<div class="card" style="--i:1"><p class="tag o">Fully correct records</p><p class="big" style="color:#B5541A">0%</p><p class="ct-s">exact match, in-distribution test rows</p></div>
+<div class="card" style="--i:2"><p class="tag o">Records with an invented value</p><p class="big" style="color:#B5541A">60%</p><p class="ct-s">a field filled that the text never states</p></div>
+</div>
+<p class="rule">A pipeline that only checks <span class="mono">json.loads()</span> would accept every one of these records.</p>
+<aside>From the section 6 summary table of the verified T4 run: base payment 90% JSON valid, base address 100%, exact match 0% for both, hallucinated 60% for both. This is the theme of the whole session: parseable is not correct.</aside>
+</section>
+<section id="s1-why">
+<div class="head">
+<p class="eyebrow">1 · Why fine-tune?</p>
+<h2>A prompt asks; fine-tuning changes the default</h2>
+</div>
+<div class="grid3">
+<div class="card why" style="--i:0"><p class="tag o">Prompting</p><h3>A request</h3><p class="ct">The model has seen millions of chatty answers and only a few lines of our rules. The format depends on how persuasive the prompt is.</p></div>
+<div class="card what" style="--i:1"><p class="tag b">Constrained decoding</p><h3>Syntax only</h3><p class="ct">JSON mode or grammars guarantee valid <i>syntax</i>. They would still put the balance in <span class="mono">amount</span>.</p></div>
+<div class="card how" style="--i:2"><p class="tag">Fine-tuning</p><h3>New default</h3><p class="ct">Hundreds of examples make our keys, enums, nulls and normalisation the model's <i>habit</i>.</p></div>
+</div>
+<p class="analogy">Use them together in production: fine-tuning for the <b>values</b>, validation or constrained decoding for the <b>syntax</b>.</p>
+<aside>Answer the inevitable question 'why not just a bigger model or JSON mode'. Bigger models cost more per call; at volume a 0.5B model plus a 35 MB adapter is very cheap. JSON mode fixes syntax, not semantics.</aside>
+</section>
+<section id="s2-sft">
+<div class="head">
+<p class="eyebrow">2 · Supervised fine-tuning</p>
+<h2>The data is the specification</h2>
+</div>
+<div class="grid2">
+<div class="card why" style="--i:0"><p class="tag o">What SFT does</p><p class="ct">Show the model many <b>(input → ideal output)</b> pairs and nudge its weights so the ideal output becomes more likely.</p></div>
+<div class="card what" style="--i:1"><p class="tag b">What it learns</p><p class="ct">Whatever is <b>consistent</b> in the labels: the keys, the formats, the nulls, and also every <b>mistake</b> you made.</p></div>
+</div>
+<div class="grid4">
+<div class="card tight" style="--i:2"><p class="tag">Payment</p><p class="ct-s">320 train · 40 val · 54 test</p></div>
+<div class="card tight" style="--i:3"><p class="tag">Address</p><p class="ct-s">320 train · 40 val · 54 test</p></div>
+<div class="card tight" style="--i:4"><p class="tag">Edge patterns</p><p class="ct-s">~25% of training rows</p></div>
+<div class="card tight" style="--i:5"><p class="tag">Challenge</p><p class="ct-s">14 never-seen phrasings per task</p></div>
+</div>
+<p class="rule">The model learns from the data, not from our intentions.</p>
+<aside>Synthetic but realistic data: bank SMS styles, receipts, chatty customers; Indian, US and UK addresses. The challenge rows are held out on purpose; we'll need them in section 6.</aside>
+</section>
+<section id="s2-pipeline" class="alt">
+<div class="head">
+<p class="eyebrow">2 · Data pipeline</p>
+<h2>From a raw record to a training signal</h2>
+</div>
+<div class="flow">
+<div class="card" style="--i:0"><p class="tag">1 · Record</p><p class="ct-s">text + gold JSON</p></div><p class="arrow">→</p>
+<div class="card" style="--i:1"><p class="tag">2 · Messages</p><p class="ct-s">system (contract) · user (text) · assistant (compact JSON)</p></div><p class="arrow">→</p>
+<div class="card" style="--i:2"><p class="tag">3 · Chat template</p><p class="ct-s">the model's own <span class="mono">&lt;|im_start|&gt;</span> format</p></div><p class="arrow">→</p>
+<div class="card" style="--i:3"><p class="tag">4 · Tokens</p><p class="ct-s">~177 tokens per example</p></div><p class="arrow">→</p>
+<div class="card hot" style="--i:4"><p class="tag b">5 · Labels</p><p class="ct-s">prompt masked to <span class="mono">-100</span></p></div>
+</div>
+<div class="code">def to_messages(rec):
+    return [{"role": "system",    "content": SYSTEM[rec["task"]]},
+            {"role": "user",      "content": rec["text"]},
+            {"role": "assistant", "content": json.dumps(rec["target"])}]   # one canonical answer
+text = tokenizer.apply_chat_template(to_messages(rec), tokenize=False)</div>
+<aside>One canonical answer per input: compact JSON, fixed key order, null for missing. apply_chat_template means we never hand-write special tokens; if the training format differed from the model's native one, quality would drop.</aside>
+</section>
+<section id="s2-template">
+<div class="head">
+<p class="eyebrow">2 · Chat template + tokens</p>
+<h2>What the model actually reads</h2>
+</div>
+<div class="code">&lt;|im_start|&gt;system
+Extract the payment details ... Use null for anything the message does not state.&lt;|im_end|&gt;
+&lt;|im_start|&gt;user
+Transaction under process: ₹ 12,042.25 to Tata Power using credit card ending 3329.&lt;|im_end|&gt;
+&lt;|im_start|&gt;assistant
+{"amount": 12042.25, "currency": "INR", "payment_method": "credit_card", "transaction_id": null,
+ "payee": "Tata Power", "date": null, "status": "pending"}&lt;|im_end|&gt;</div>
+<p class="ct">The tail as tokens: <span class="tok">"</span><span class="tok">pay</span><span class="tok">ee</span><span class="tok">":</span><span class="tok"> "</span><span class="tok">T</span><span class="tok">ata</span><span class="tok"> Power</span><span class="tok">",</span> … <span class="tok">pending</span><span class="tok">"}</span><span class="tok">&lt;|im_end|&gt;</span></p>
+<p class="rule">Numbers split into several tokens, so <span class="mono">12042.25</span> is several predictions in a row. Amounts are the hardest field.</p>
+<aside>This is the exact rendering from notebook section 2b and 2c. Point at the assistant cue: '<|im_start|>assistant' means 'now you speak'. Compact JSON matters because punctuation costs tokens too.</aside>
+</section>
+<section id="s2-masking" class="alt">
+<div class="head">
+<p class="eyebrow">2 · Response-only loss masking</p>
+<h2>Learn the answer, not the question</h2>
+</div>
+<p class="ct"><span class="tok">&lt;|im_start|&gt;</span><span class="tok">system</span><span class="tok">Extract</span><span class="tok"> the</span><span class="tok"> payment</span><span class="tok"> …</span><span class="tok"> state</span><span class="tok">.</span><span class="tok">&lt;|im_end|&gt;</span><span class="tok">user</span><span class="tok"> Transaction</span><span class="tok"> …</span><span class="tok">&lt;|im_start|&gt;</span><span class="tok">assistant</span>
+<span class="tok t">{"</span><span class="tok t">amount</span><span class="tok t">":</span><span class="tok t"> 12042.25</span><span class="tok t">, …</span><span class="tok t">pending</span><span class="tok t">"}</span><span class="tok t">&lt;|im_end|&gt;</span></p>
+<div class="grid3">
+<div class="card why" style="--i:0"><p class="tag o">Without masking</p><p class="ct-s">~70% of the loss teaches the model to recite our system prompt, which it is given anyway.</p></div>
+<div class="card what" style="--i:1"><p class="tag b">With masking</p><p class="ct-s">Prompt labels = <span class="mono">-100</span> (ignored). Only <b>56 of 184</b> tokens (30%) drive learning.</p></div>
+<div class="card how" style="--i:2"><p class="tag">The stop token</p><p class="ct-s">Training on <span class="mono">&lt;|im_end|&gt;</span> teaches the model to <b>stop</b> right after the JSON. No “Hope this helps!”</p></div>
+</div>
+<div class="code">collator = DataCollatorForCompletionOnlyLM(
+    response_template=tokenizer.encode("&lt;|im_start|&gt;assistant\n", add_special_tokens=False), tokenizer=tokenizer)</div>
+<aside>Grey tokens are masked (label -100, ignored by cross-entropy), green tokens are trained on. Numbers are from section 2d: 184 tokens, 56 contribute to the loss. Note packing must be off for this collator.</aside>
+</section>
+<section id="s2-bad">
+<div class="head">
+<p class="eyebrow">2 · Data quality</p>
+<h2>Every annotation mistake becomes a learned behaviour</h2>
+</div>
+<table class="tbl-s">
+<tr class="hd"><th style="width:24%">Bad sample</th><th style="width:40%">Example label</th><th style="width:36%">What the model learns</th></tr>
+<tr><td>Inconsistent keys</td><td class="mono">"Amount" · "txnId"</td><td>Both spellings are fine, so it mixes them</td></tr>
+<tr><td>Values as raw text</td><td class="mono">"amount": "Rs. 1,250.00"</td><td>Copy, don't normalise</td></tr>
+<tr><td>Prose around JSON</td><td class="mono">Here is the JSON: {…}</td><td>The exact failure we saw in §1</td></tr>
+<tr><td>Missing keys</td><td class="mono">nulls dropped</td><td>The schema is optional</td></tr>
+<tr class="band"><td><b>Invented value</b></td><td class="mono">"transaction_id": "TXN12345"</td><td><b>Confident hallucination</b></td></tr>
+</table>
+<p class="rule">Lint every example <i>before</i> spending GPU time. Our linter found 0 issues in 640 training rows.</p>
+<aside>Ask for each row: what will a model trained on a thousand of these do? The invented-value row is the most dangerous. Our generator only labels a field if its value literally appears in the text (label hygiene). Coverage matters too: about 25% of training rows are edge patterns, because a model can't learn to ignore 'Avl Bal' if it never saw it.</aside>
+</section>
+<section id="cp2" class="dark">
+<div class="head"><p class="eyebrow">Checkpoint 2 · Masking</p></div>
+<p class="question">We forget to mask the prompt. Training loss still falls nicely. What goes wrong, and how would you notice?</p>
+<div class="answer fragment">
+<p class="tag">Model answer</p>
+<p class="ans">Most of the gradient goes into re-predicting the fixed system prompt, so <b>less signal reaches the answer</b> and the loss looks better than the task performance is. You notice it in <b>task metrics</b> (field accuracy, exact match), not in the loss curve. Loss measures what you train on, not what you care about.</p>
+</div>
+<aside>Good moment to plant the idea that loss is not accuracy, which returns in section 3 and section 6.</aside>
+</section>
+<section id="s3-schema">
+<div class="head">
+<p class="eyebrow">3 · Adapter A</p>
+<h2>The payment contract</h2>
+</div>
+<table class="tbl-s">
+<tr class="hd"><th style="width:22%">Key</th><th style="width:40%">Type / values</th><th style="width:38%">Rule</th></tr>
+<tr><td class="mono">amount</td><td>number</td><td>the amount <b>paid</b>, not the balance or a fee</td></tr>
+<tr><td class="mono">currency</td><td class="mono">INR | USD | EUR | GBP</td><td>from ₹ / Rs / $ / € / £</td></tr>
+<tr><td class="mono">payment_method</td><td class="mono">UPI | credit_card | debit_card | net_banking | wallet | bank_transfer</td><td>NEFT / IMPS → bank_transfer</td></tr>
+<tr><td class="mono">transaction_id</td><td>string | null</td><td>copied exactly, never invented</td></tr>
+<tr><td class="mono">payee</td><td>string | null</td><td></td></tr>
+<tr><td class="mono">date</td><td class="mono">YYYY-MM-DD | null</td><td>from any written format</td></tr>
+<tr><td class="mono">status</td><td class="mono">success | failed | pending | refunded</td><td></td></tr>
+</table>
+<aside>Read the rules column: that's where the difficulty lives. Every row is a decision the model must learn from examples, not from this table.</aside>
+</section>
+<section id="s3-quant" class="alt">
+<div class="head">
+<p class="eyebrow">3 · Quantisation</p>
+<h2>Why the base model is 4-bit (the Q in QLoRA)</h2>
+</div>
+<div class="grid2">
+<table class="tbl">
+<tr class="hd"><th>Precision</th><th>Bytes/param</th><th>0.5B</th><th>7B</th></tr>
+<tr><td>fp32</td><td>4</td><td>~2 GB</td><td>~28 GB</td></tr>
+<tr><td>fp16 / bf16</td><td>2</td><td>~1 GB</td><td>~14 GB</td></tr>
+<tr class="band"><td><b>4-bit NF4</b></td><td>~0.5</td><td><b>451 MB</b></td><td><b>~4 GB</b></td></tr>
+</table>
+<div class="stack">
+<div class="card tight" style="--i:0"><p class="ct-s"><b>nf4</b>: 4-bit levels shaped for normally distributed weights</p></div>
+<div class="card tight" style="--i:1"><p class="ct-s"><b>double quant</b>: the scaling constants get compressed too</p></div>
+<div class="card tight" style="--i:2"><p class="ct-s"><b>compute dtype</b>: weights are de-quantised to fp16 for each matmul</p></div>
+<div class="card tight" style="--i:3"><p class="ct-s"><b>T4 → fp16</b>, Ampere+ → bf16 (checked by GPU generation)</p></div>
+</div>
+</div>
+<p class="rule">The base is frozen and compressed. Only the small adapters train, in higher precision.</p>
+<aside>451 MB is the measured footprint in the notebook. A gotcha we found in Colab: recent PyTorch reports bf16 support on a T4 (it is emulated), which made training three times slower. The notebook now checks the compute capability instead.</aside>
+</section>
+<section id="s3-lora">
+<div class="head">
+<p class="eyebrow">3 · LoRA</p>
+<h2>Freeze W, learn a small update beside it</h2>
+</div>
+<div class="grid2">
+<div class="stack">
+<p class="code" style="font-size:30px">h = W·x + (α / r) · B·A·x</p>
+<p class="ct">W is <b>896 × 896</b> and frozen. A is <b>16 × 896</b>, B is <b>896 × 16</b>, and both are trainable. B starts at <b>zero</b>, so at step 0 the model is exactly the base.</p>
+<p class="analogy">Sticky notes on the chef's recipe book: the book is never rewritten, the notes steer the dish.</p>
+</div>
+<table class="tbl-s">
+<tr class="hd"><th>Knob</th><th>Ours</th><th>Rule of thumb</th></tr>
+<tr><td class="mono">r</td><td>16</td><td>8–16 narrow task; 32–64 broad</td></tr>
+<tr><td class="mono">lora_alpha</td><td>32</td><td>scale α/r = 2 (α ≈ 2r)</td></tr>
+<tr><td class="mono">target_modules</td><td>q,k,v,o + gate,up,down</td><td>attention + MLP beats attention-only</td></tr>
+<tr><td class="mono">lora_dropout</td><td>0.05</td><td>0–0.1</td></tr>
+<tr><td class="mono">learning rate</td><td>2e-4</td><td>~10× a full fine-tune LR</td></tr>
+</table>
+</div>
+<aside>Keep the maths light: a low-rank update means a small number of directions of change. Because B starts at zero, the adapter adds nothing until it learns something, which is also why disable_adapter gives the exact base back.</aside>
+</section>
+<section id="s3-params" class="alt">
+<div class="head">
+<p class="eyebrow">3 · Trainable vs frozen</p>
+<h2>We train 1.75% of the model, and prove the rest never moves</h2>
+</div>
+<div class="grid3">
+<div class="card" style="--i:0"><p class="tag b">Trainable (LoRA A/B)</p><p class="big">8.8M</p><p class="ct-s">1.75% of parameters</p></div>
+<div class="card" style="--i:1"><p class="tag">Frozen (base)</p><p class="big" style="color:#14213D">494M</p><p class="ct-s">98.25%, <span class="mono">requires_grad=False</span></p></div>
+<div class="card" style="--i:2"><p class="tag o">Saved adapter</p><p class="big" style="color:#B5541A">35 MB</p><p class="ct-s">vs ~1 GB for a full fp16 copy</p></div>
+</div>
+<div class="code">Base-weight fingerprint before training: 0f94fd952e4b086e
+Base-weight fingerprint after training : 0f94fd952e4b086e     ← identical: the base never changed</div>
+<aside>Ask the prediction first: what percentage will be trainable? Most people guess 10 to 50 percent. The fingerprint is a SHA-256 over the first frozen projection weights, computed before and after training; it's identical, so everything learned lives in the adapter.</aside>
+</section>
+<section id="s3-train">
+<div class="head">
+<p class="eyebrow">3 · Training</p>
+<h2>One trainer, a handful of knobs</h2>
+</div>
+<div class="grid2">
+<div class="code" style="font-size:21px">SFTConfig(
+  num_train_epochs=3,
+  per_device_train_batch_size=4,
+  gradient_accumulation_steps=4,   # effective 16
+  learning_rate=2e-4, lr_scheduler_type="cosine",
+  fp16=True,                       # T4
+  gradient_checkpointing=True,
+  optim="paged_adamw_8bit",
+  max_seq_length=384,
+  packing=False)                   # required for masking
+
+SFTTrainer(model, args, train_dataset, eval_dataset,
+           tokenizer=tokenizer, data_collator=collator)</div>
+<div class="stack">
+<div class="card" style="--i:0"><p class="tag">On a free T4</p><p class="big">~2 min</p><p class="ct-s">60 steps · 320 examples × 3 epochs</p></div>
+<div class="card tight" style="--i:1"><p class="ct-s"><b>Loss:</b> ~0.15 at step 5, under 0.01 by step 15. Eval loss 0.004 → 0.003.</p></div>
+</div>
+</div>
+<aside>Most of the lab went into data and configuration; the training call is one line. Verified: about 2 minutes per adapter on a T4 with fp16. During training, ask: how many steps until the loss is near zero?</aside>
+</section>
+<section id="s3-loss" class="alt">
+<div class="head">
+<p class="eyebrow">3 · Reading the loss curve</p>
+<h2>A near-zero loss is when people over-trust a model</h2>
+</div>
+<div class="grid4">
+<div class="card why" style="--i:0"><p class="tag o">Healthy</p><p class="ct-s">train and eval fall together, then flatten</p></div>
+<div class="card" style="--i:1"><p class="tag">Overfitting</p><p class="ct-s">train falls, eval <b>rises</b>: fewer epochs, more data</p></div>
+<div class="card" style="--i:2"><p class="tag">Not learning</p><p class="ct-s">flat from step 1: check LR, masks, template</p></div>
+<div class="card hot" style="--i:3"><p class="tag b">Ours</p><p class="ct-s">0.15 → &lt;0.01 by step 15. Regular synthetic data.</p></div>
+</div>
+<p class="rule">Loss says the model predicts <i>our training labels</i> well. It says nothing about inputs it has never seen. That is §6's job.</p>
+<aside>Plant the seed for section 6: our loss is basically zero. Ask the room: does that mean the model is perfect? Hold the answer until the challenge set.</aside>
+</section>
+<section id="s3-before-after">
+<div class="head">
+<p class="eyebrow">3 · Before → after</p>
+<h2>Same inputs, base vs Adapter A (verified T4 run)</h2>
+</div>
+<table class="tbl-s">
+<tr class="hd"><th style="width:34%">Input</th><th style="width:33%">Base</th><th style="width:33%">Adapter A</th></tr>
+<tr><td>Payment successful! $343.62 paid at Spotify via bank transfer…</td><td class="no mono">"amount": 134362, "currency": "INR"</td><td class="ok mono">343.62, "USD" ✓</td></tr>
+<tr><td>A/c XX2301 debited ₹962 … Avl Bal ₹1,33,171.75</td><td class="no mono">"amount": null</td><td class="ok mono">962, "INR" ✓</td></tr>
+<tr><td>You paid ₹21,473.99 to Netflix by internet banking (fee ₹6.46)…</td><td class="no mono">"payment_method": "credit_card"</td><td class="ok mono">"net_banking" ✓</td></tr>
+<tr><td>Rs. 15803.50 paid using wire transfer</td><td class="no mono">"15803.50", "wire_transfer"</td><td class="ok mono">15803.5, "bank_transfer" ✓</td></tr>
+</table>
+<p class="rule">Adapter A fixed the values, types and normalisation, in 2 minutes and 35 MB.</p>
+<aside>Real rows from notebook section 3e. Point at each red cell and its green fix. Then save the adapter: only adapter_config.json and adapter_model.safetensors, 35.2 MB.</aside>
+</section>
+<section id="cp3" class="dark">
+<div class="head"><p class="eyebrow">Checkpoint 3 · Frozen vs trainable</p></div>
+<p class="question">After training Adapter A, where exactly does the new payment skill live, and how do we know the base model wasn't changed?</p>
+<div class="answer fragment">
+<p class="tag">Model answer</p>
+<p class="ans">Entirely in the LoRA matrices A and B (8.8M parameters, 35 MB on disk). The base weights are frozen (<span class='mono'>requires_grad=False</span>), and the <b>fingerprint is byte-identical</b> before and after training. <span class='mono'>disable_adapter()</span> gives back the exact base behaviour.</p>
+</div>
+<aside>This is the property that makes section 5 possible: one base, many adapters.</aside>
+</section>
+<section id="s4-address">
+<div class="head">
+<p class="eyebrow">4 · Adapter B</p>
+<h2>Same base, a second, independent skill</h2>
+</div>
+<div class="grid2">
+<div class="stack">
+<p class="json">{"name", "street", "city", "state",
+ "postal_code", "country": India | USA | UK}</p>
+<div class="code" style="font-size:21px">def train_adapter(task):
+    base  = load_base()                  # fresh, frozen
+    model = get_peft_model(base, LORA_CONFIG, adapter_name=task)
+    SFTTrainer(model, make_config(task), ...).train()
+    return model</div>
+</div>
+<div class="stack">
+<div class="card why tight" style="--i:0"><p class="tag o">Phone number</p><p class="ct-s">“Call +1 512 845870”: keep it out of <span class="mono">postal_code</span></p></div>
+<div class="card what tight" style="--i:1"><p class="tag b">Landmark</p><p class="ct-s">“(opp. City Mall)”: keep it out of <span class="mono">street</span></p></div>
+<div class="card how tight" style="--i:2"><p class="tag">City only</p><p class="ct-s">“do you ship to Denver?”: everything else <span class="mono">null</span></p></div>
+</div>
+</div>
+<aside>Every step from section 3 is now packaged in one function. Adapter A stays on disk, untouched. Ask: which address field will be hardest? Verified: Adapter B trained in about 2 minutes, base fingerprint unchanged: True.</aside>
+</section>
+<section id="s4-results" class="alt">
+<div class="head">
+<p class="eyebrow">4 · Adapter B results</p>
+<h2>All four hard cases right (verified T4 run)</h2>
+</div>
+<table class="tbl-s">
+<tr class="hd"><th style="width:36%">Input</th><th style="width:32%">Base</th><th style="width:32%">Adapter B</th></tr>
+<tr><td>Customer here - new address is 150 Victoria Street, London SW1A 1AA…</td><td class="no mono">"street": null, "city": null</td><td class="ok mono">"150 Victoria Street", "London" ✓</td></tr>
+<tr><td>Deliver to Aarav Singh at 7870 Oak Avenue, Denver 80255… Call +1 512…</td><td class="no mono">"name": null, "state": "United States"</td><td class="ok mono">"Aarav Singh", state null ✓</td></tr>
+<tr><td>Address: #233, 100 Feet Road (opp. City Mall), Ahmedabad… for Harry Das</td><td class="no mono">"street": "100 Feet Road", name null</td><td class="ok mono">"#233, 100 Feet Road", "Harry Das" ✓</td></tr>
+<tr><td>I'm moving to Ahmedabad, IN next month, can you deliver there?</td><td class="no mono">"name": "I am", "street": ""</td><td class="ok mono">city only, rest null ✓</td></tr>
+</table>
+<div class="grid2">
+<p class="analogy">Two skills, 35 MB each, one shared 0.5B base.</p>
+<p class="rule">Full fine-tuning: 2 × 1 GB here, 2 × 14 GB at 7B. That difference is why adapters exist.</p>
+</div>
+<aside>Real rows from section 4. The city-only case is my favourite: the base invents 'I am' as a name; the adapter correctly returns nulls.</aside>
+</section>
+<section id="s5-serving">
+<div class="head">
+<p class="eyebrow">5 · Adapter switching</p>
+<h2>Load the base once, choose a skill per request</h2>
+</div>
+<div class="grid2">
+<div class="code" style="font-size:21px">base  = load_base()                          # once
+model = PeftModel.from_pretrained(base, "adapters/payment",
+                                  adapter_name="payment")
+model.load_adapter("adapters/address", adapter_name="address")
+
+model.set_adapter("payment")   # → payment JSON
+model.set_adapter("address")   # → address JSON
+with model.disable_adapter():  # → original base
+    ...</div>
+<table class="tbl-s">
+<tr class="hd"><th>Active</th><th>Output (verified)</th></tr>
+<tr><td>payment</td><td class="ok mono">{"amount": 343.62, "currency": "USD", …}</td></tr>
+<tr><td>address</td><td class="ok mono">{"name": null, "street": "150 Victoria Street", …}</td></tr>
+<tr><td>(none: base)</td><td class="no mono">{"amount": 1309.34, "currency": "INR", …}</td></tr>
+<tr><td>payment again</td><td class="ok mono">identical to row 1</td></tr>
+</table>
+</div>
+<p class="rule"><span class="mono">set_adapter</span> reloads nothing. It only changes which small matrices are added in, in microseconds.</p>
+<aside>Production shape: one GPU, many adapters. The seconds in the notebook's table are almost all token generation, not switching. Serving stacks like vLLM and LoRAX batch requests for different adapters together.</aside>
+</section>
+<section id="s5-wrong" class="alt">
+<div class="head">
+<p class="eyebrow">5 · A trap</p>
+<h2>Switching selects a behaviour; it doesn't check the input</h2>
+</div>
+<div class="flow">
+<div class="card" style="--i:0"><p class="tag">Bank SMS → <b>address</b> adapter</p><p class="json">{"name": "Spotify", "street": "",
+ "city": "", "state": "", ...}</p></div>
+<div class="card" style="--i:1"><p class="tag">Address → <b>payment</b> adapter</p><p class="json">{"amount": 200000, "currency": "USD",
+ "payment_method": "bank_transfer", ...}</p></div>
+</div>
+<p class="rule">Both are <b>valid JSON</b>. A naive pipeline accepts them. Routing is its own component, with its own failure modes and its own tests.</p>
+<p class="analogy">Routing options: an upstream field (which form or queue), a small classifier, or rules. Then validate the output anyway.</p>
+<aside>Ask the room to predict first: what happens if the router sends a payment message to the address adapter? The adapter does exactly what it was trained to do, whatever the input.</aside>
+</section>
+<section id="cp4" class="dark">
+<div class="head"><p class="eyebrow">Checkpoint 4 · Modularity</p></div>
+<p class="question">Your company needs extraction for 12 document types. Compare 12 full fine-tunes with 1 base + 12 LoRA adapters on storage, serving and retraining.</p>
+<div class="answer fragment">
+<p class="tag">Model answer</p>
+<p class="ans">Full: 12 complete model copies, 12 deployments, and each retrain rewrites a whole model. Adapters: <b>one base in GPU memory</b> plus 12 × ~35 MB files, switched per request, and each one retrained in minutes without touching the others. The price is that <b>routing and per-adapter evaluation</b> become your job.</p>
+</div>
+<aside>Push for the trade-off at the end: modularity moves risk into routing and evaluation.</aside>
+</section>
+<section id="s6-metrics">
+<div class="head">
+<p class="eyebrow">6 · Evaluation</p>
+<h2>Every metric is blind to something</h2>
+</div>
+<table class="tbl-s">
+<tr class="hd"><th style="width:22%">Metric</th><th style="width:40%">Question</th><th style="width:38%">Misses</th></tr>
+<tr><td>JSON validity</td><td>Does <span class="mono">json.loads(reply)</span> work?</td><td>whether the content is right</td></tr>
+<tr><td>Schema validity</td><td>Keys, types, enums (pydantic, strict)</td><td>whether the <i>values</i> are right</td></tr>
+<tr><td>Completeness</td><td>Share of schema keys present</td><td>correctness</td></tr>
+<tr><td>Field accuracy</td><td>Share of fields equal to gold</td><td>which errors matter most</td></tr>
+<tr><td>Exact match</td><td>Is the whole record right?</td><td>partial credit</td></tr>
+<tr class="band"><td><b>Silent failure</b></td><td>Schema-valid <b>but</b> a value is wrong</td><td>nothing: the dangerous bucket</td></tr>
+<tr><td>Ungrounded</td><td>A copied value that isn't in the input</td><td>normalised fields</td></tr>
+</table>
+<aside>Read the Misses column aloud. The point is that the metrics complement one another; no single number tells you the model is right.</aside>
+</section>
+<section id="s6-indist">
+<div class="head">
+<p class="eyebrow">6 · Results, part 1</p>
+<h2>On familiar data, the adapters are perfect</h2>
+</div>
+<table class="tbl">
+<tr class="hd"><th>In-distribution test rows</th><th>JSON</th><th>Schema</th><th>Field acc</th><th>Exact</th><th>Silent fail</th><th>Invented</th></tr>
+<tr><td>base · payment</td><td>90%</td><td>38%</td><td>59%</td><td class="no">0%</td><td class="no">38%</td><td class="no">60%</td></tr>
+<tr><td>adapter · payment</td><td>100%</td><td>100%</td><td>100%</td><td class="ok">100%</td><td class="ok">0%</td><td class="ok">0%</td></tr>
+<tr><td>base · address</td><td>100%</td><td>72%</td><td>58%</td><td class="no">0%</td><td class="no">72%</td><td class="no">60%</td></tr>
+<tr><td>adapter · address</td><td>100%</td><td>100%</td><td>100%</td><td class="ok">100%</td><td class="ok">0%</td><td class="ok">0%</td></tr>
+</table>
+<p class="rule">100% on every metric, including every edge-case tag. Ship it?</p>
+<aside>Verified T4 numbers. Let the 100% land, then ask: ship it? Most rooms say yes. Next slide.</aside>
+</section>
+<section id="s6-challenge" class="dark">
+<div class="head">
+<p class="eyebrow">6 · Results, part 2</p>
+<h2>On never-seen phrasings, the truth comes out</h2>
+</div>
+<div class="grid2">
+<div class="card" style="--i:0"><p class="tag b">Payment · exact match</p><p class="big-before">100% familiar</p><p class="big" style="color:#B5541A">36%</p><p class="ct-s">on challenge rows · 50% silent failures</p></div>
+<div class="card" style="--i:1"><p class="tag b">Address · exact match</p><p class="big-before">100% familiar</p><p class="big" style="color:#B5541A">71%</p><p class="ct-s">on challenge rows · 29% silent failures</p></div>
+</div>
+<p class="ct">Challenge rows: <span class="mono">Rs 1,20,000</span> · <span class="mono">Rs. 2,500/-</span> · “yesterday” · “2500 rupees on GPay” · <span class="mono">UPI/ref/payee/INR/date/SUCCESS</span> · old vs new address · <span class="mono">c/o</span> · all-lowercase</p>
+<p class="rule">If we had only built the first test set, we would have shipped with false confidence.</p>
+<aside>This is the most important slide of the session. Same adapters, same metrics; the only difference is that these 14 rows per task use phrasings never seen in training. In-distribution test sets flatter you; always keep a held-out set with new phrasings.</aside>
+</section>
+<section id="s6-silent" class="alt">
+<div class="head">
+<p class="eyebrow">6 · Silent failures</p>
+<h2>Every format check is green, and the record is wrong</h2>
+</div>
+<table class="tbl-s">
+<tr class="hd"><th style="width:44%">Input (challenge row)</th><th style="width:56%">Wrong field: predicted ≠ gold</th></tr>
+<tr><td>Please don't use my old address (22 MG Road, Pune). Ship to 20 Lake View Road, Kochi…</td><td class="no mono">street "22 MG Road" ≠ "20 Lake View Road" · city "Pune" ≠ "Kochi"</td></tr>
+<tr><td>Ship to Priya Williams c/o James Rao, 20 Park Street, Kolkata…</td><td class="no mono">street "C/o James Rao" ≠ "20 Park Street"</td></tr>
+<tr><td>sent 2500 rupees to Farhan on GPay just now</td><td class="no mono">payment_method "bank_transfer" ≠ "UPI"</td></tr>
+<tr><td>Rs 1,20,000 transferred to Cult.fit by NEFT… UTR 608381020952</td><td class="no mono">transaction_id "URT_608381020952" ≠ "608381020952"</td></tr>
+<tr><td>yesterday I paid Urban Company $43.56… it still says processing</td><td class="no mono">status "success" ≠ "pending"</td></tr>
+</table>
+<aside>Real silent failures from section 6c. Each is valid JSON that passes the strict schema. The old-versus-new address one would ship a parcel to the wrong city. The mangled UTR is caught by the grounding check, the only automated check that flags it.</aside>
+</section>
+<section id="s6-defenses">
+<div class="head">
+<p class="eyebrow">6 · Catching what parses</p>
+<h2>Three defences against silent failures</h2>
+</div>
+<div class="grid3">
+<div class="card why" style="--i:0"><p class="tag o">1 · Labelled test sets</p><h3>Fixed and representative</h3><p class="ct-s">Standard, edge <b>and</b> never-seen phrasings. Keep it fixed so runs stay comparable.</p></div>
+<div class="card what" style="--i:1"><p class="tag b">2 · Grounding checks</p><h3>Is it in the input?</h3><p class="ct-s">Copied fields (ids, names, streets) must appear in the source text. That's how the mangled UTR gets flagged.</p></div>
+<div class="card how" style="--i:2"><p class="tag">3 · Business rules</p><h3>Does it make sense?</h3><p class="ct-s">Amount ≤ balance? Date not in the future? City matches PIN? Two addresses in one message?</p></div>
+</div>
+<p class="rule">Decide per field how critical an error is: a wrong <span class="mono">amount</span> is critical; a payee spelling may be tolerable.</p>
+<aside>Field accuracy gives partial credit, exact match gives none; which you optimise depends on the business. Partially correct outputs, such as the amount right but the status wrong, need field-level criticality.</aside>
+</section>
+<section id="cp5" class="dark">
+<div class="head"><p class="eyebrow">Checkpoint 5 · Valid vs correct</p></div>
+<p class="question">Training loss was ~0.003 and the in-distribution test showed 100% exact match. Name two reasons the payment adapter still scored only 36% on challenge rows.</p>
+<div class="answer fragment">
+<p class="tag">Model answer</p>
+<p class="ans">(1) The training data covered a <b>narrow set of templates</b>, so the model learned those patterns rather than the general skill: lakh formatting, <span class='mono'>/-</span> suffixes and GPay were never seen. (2) The in-distribution test shared the training templates, so it <b>measured memorisation</b>. Low loss and a familiar test set both describe <i>the training distribution</i>, not the world.</p>
+</div>
+<aside>Connect back to checkpoint 2 and the loss-curve slide. The fix is data coverage plus a held-out test set, not more epochs.</aside>
+</section>
+<section id="s7-pref" class="alt">
+<div class="head">
+<p class="eyebrow">7 · Beyond right answers</p>
+<h2>Preference data: better vs worse</h2>
+</div>
+<div class="grid2">
+<div class="card what" style="--i:0"><p class="tag b">Chosen</p><p class="json">{"amount": 227.5, "currency": "INR",
+ "payment_method": "credit_card",
+ "transaction_id": "TXNB34C795A8C", ...}</p></div>
+<div class="card why" style="--i:1"><p class="tag o">Rejected</p><p class="json">Sure! Here is the extracted payment
+information: {"amount": 227.5, ...}
+Let me know if you need anything else.</p></div>
+</div>
+<table class="tbl-s">
+<tr class="hd"><th>Rejected type</th><th>Valid JSON?</th><th>What's worse</th></tr>
+<tr><td>extra_prose · hallucinated_id · balance_as_amount</td><td>sometimes</td><td>noise, invention, the wrong number</td></tr>
+<tr><td>missing_field · wrong_types</td><td>yes</td><td>incomplete, or the wrong types</td></tr>
+</table>
+<aside>SFT says: here is the right answer. Preferences say: this is better than that. Both outputs can be valid JSON; one is more useful. Preference data is often cheaper to collect, because reviewers only pick the better of two outputs.</aside>
+</section>
+<section id="s7-dpo">
+<div class="head">
+<p class="eyebrow">7 · Direct Preference Optimisation</p>
+<h2>One DPO step, computed on our model</h2>
+</div>
+<div class="grid2">
+<div class="stack">
+<p class="code" style="font-size:22px">reward(y) = β · [log π(y|x) − log π_ref(y|x)]
+loss      = −log σ( reward(chosen) − reward(rejected) )</p>
+<p class="ct-s">π = Adapter A (policy) · π_ref = base via <span class="mono">disable_adapter()</span> · β = 0.1</p>
+<p class="ct-s">No reward model, no RL loop: just pairs and a reference model.</p>
+</div>
+<table class="tbl-s">
+<tr class="hd"><th>Rejected type</th><th>Margin</th><th>DPO loss</th></tr>
+<tr><td>extra_prose</td><td>3.02</td><td>0.05</td></tr>
+<tr><td>wrong_types</td><td>2.29</td><td>0.10</td></tr>
+<tr><td>hallucinated_id</td><td>1.64</td><td>0.20</td></tr>
+<tr><td>balance_as_amount</td><td>1.50</td><td>0.23</td></tr>
+<tr class="band"><td><b>missing_field</b></td><td><b>0.60</b></td><td><b>0.44</b></td></tr>
+</table>
+</div>
+<p class="rule">SFT already prefers chosen in 100% of pairs. The smallest margin (missing_field) is what preference data would target next.</p>
+<aside>These numbers come from the verified run: mean DPO loss 0.208 versus ln 2 = 0.693 for a coin flip. Keep this conceptual; we don't run a DPO training job in this session.</aside>
+</section>
+<section id="s7-position" class="alt">
+<div class="head">
+<p class="eyebrow">7 · Where DPO fits</p>
+<h2>It complements SFT; it doesn't replace it</h2>
+</div>
+<div class="grid2">
+<div class="code" style="font-size:21px">from trl import DPOConfig, DPOTrainer
+trainer = DPOTrainer(
+    model=sft_model_with_adapter,  # start from SFT
+    ref_model=None,                # PEFT: base = reference
+    args=DPOConfig(beta=0.1, learning_rate=5e-6,
+                   num_train_epochs=1, ...),
+    train_dataset=pairs,           # prompt/chosen/rejected
+    tokenizer=tokenizer)</div>
+<div class="stack">
+<div class="card tight" style="--i:0"><p class="ct-s"><b>Order:</b> SFT teaches the task, then DPO refines preferences.</p></div>
+<div class="card tight" style="--i:1"><p class="ct-s"><b>β</b> limits drift from the reference: smaller means bolder updates.</p></div>
+<div class="card tight" style="--i:2"><p class="ct-s"><b>Not a fix for wrong labels</b>, and not a substitute for §6 evaluation.</p></div>
+<div class="card tight" style="--i:3"><p class="ct-s">A preference-tuned model can be <b>more fluent and still wrong</b>.</p></div>
+</div>
+</div>
+<aside>Show the snippet only. Key message: DPO is a refinement step, after the model can do the task, and objective evaluation still decides whether it's better.</aside>
+</section>
+<section id="s8-pipeline">
+<div class="head">
+<p class="eyebrow">8 · Production</p>
+<h2>Never trust the model blindly</h2>
+</div>
+<div class="flow">
+<div class="card" style="--i:0"><p class="tag">Generate</p><p class="ct-s">adapter@v1</p></div><p class="arrow">→</p>
+<div class="card" style="--i:1"><p class="tag">Parse</p><p class="ct-s">strict json.loads</p></div><p class="arrow">→</p>
+<div class="card" style="--i:2"><p class="tag">Validate</p><p class="ct-s">pydantic, strict</p></div><p class="arrow">→</p>
+<div class="card" style="--i:3"><p class="tag">Ground</p><p class="ct-s">values in input?</p></div><p class="arrow">→</p>
+<div class="card" style="--i:4"><p class="tag">Log</p><p class="ct-s">one JSON line</p></div><p class="arrow">→</p>
+<div class="card hot" style="--i:5"><p class="tag b">Decide</p><p class="ct-s">accept / review</p></div>
+</div>
+<div class="grid2">
+<div class="code" style="font-size:19px">✗ missing fields   payment_method: missing; status: missing ...
+✗ wrong types      amount: float_type; date: string_pattern_mismatch
+✗ bad enum + extra currency: literal_error; note: extra_forbidden</div>
+<div class="code" style="font-size:19px">{"request_id": "bf39f0ff", "adapter": "payment@v1",
+ "input_sha": "0547c12a0e78", "latency_s": 1.75,
+ "output": "{...}", "errors": [], "decision": "accept"}</div>
+</div>
+<aside>Schema validation is the last line of defence before the database. Logs store a hash of the input, not the raw text, because inputs can contain personal data. The log is your debugging tool, your audit trail and your next training set.</aside>
+</section>
+<section id="s8-drift" class="alt">
+<div class="head">
+<p class="eyebrow">8 · Drift detection</p>
+<h2>The world moves even when the model doesn't</h2>
+</div>
+<table class="tbl">
+<tr class="hd"><th>Signal</th><th>Validation (training distribution)</th><th>Next week</th></tr>
+<tr><td>Mean message length</td><td>102 chars</td><td>174 chars</td></tr>
+<tr class="band"><td><b>Length PSI</b> (&gt;0.25 = drifted)</td><td><b>0.08</b></td><td><b>0.77</b></td></tr>
+<tr><td>Unseen-word share</td><td>2%</td><td>43%</td></tr>
+<tr><td>Field accuracy</td><td>1.00</td><td>0.96</td></tr>
+</table>
+<div class="grid2">
+<p class="rule">Input signals fire <i>before</i> accuracy visibly drops, which is the point of monitoring them.</p>
+<p class="analogy">Respond: sample and label new traffic → retrain the adapter → re-run the <b>same</b> test suite → promote <span class="mono">payment@v2</span>.</p>
+</div>
+<aside>Next week's traffic has forwarded email threads, Hinglish messages and a new payment method, BNPL, that the schema can't express, so the model silently maps it to an existing value. The PSI uses 5 bins because with about 40 rows more bins give false alarms; we saw exactly that in testing.</aside>
+</section>
+<section id="cp6" class="dark">
+<div class="head"><p class="eyebrow">Checkpoint 6 · Production</p></div>
+<p class="question">A record passes strict schema validation and the grounding check. Name one failure that can still slip through, and the control that would catch it.</p>
+<div class="answer fragment">
+<p class="tag">Model answer</p>
+<p class="ans">A <b>normalised</b> field can be wrong while the schema stays valid: <span class='mono'>status</span> “success” for a still-processing payment, or GPay mapped to <span class='mono'>bank_transfer</span>. Grounding can't check normalised values. Catch them with <b>business rules</b>, <b>sampled human review</b> of logged outputs, and a <b>labelled test set</b> that includes such phrasings.</p>
+</div>
+<aside>Several answers are valid; push for a concrete control rather than 'more testing'.</aside>
+</section>
+<section id="s9-workflow">
+<div class="head">
+<p class="eyebrow">9 · Consolidation</p>
+<h2>The workflow we built</h2>
+</div>
+<div class="flow">
+<div class="card why" style="--i:0"><p class="tag o">Data</p><p class="ct-s">gold JSON, nulls, edge cases, linted</p></div><p class="arrow">→</p>
+<div class="card what" style="--i:1"><p class="tag b">Format</p><p class="ct-s">chat template · tokens · response-only labels</p></div><p class="arrow">→</p>
+<div class="card how" style="--i:2"><p class="tag">Train</p><p class="ct-s">4-bit base + LoRA r=16 · ~2 min/adapter</p></div><p class="arrow">→</p>
+<div class="card" style="--i:3"><p class="tag">Serve</p><p class="ct-s">one base, set_adapter per request</p></div><p class="arrow">→</p>
+<div class="card hot" style="--i:4"><p class="tag b">Evaluate</p><p class="ct-s">structure <b>and</b> semantics, on new phrasings</p></div><p class="arrow">→</p>
+<div class="card" style="--i:5"><p class="tag">Operate</p><p class="ct-s">validate · ground · log · drift · retrain</p></div>
+</div>
+<table class="tbl-s">
+<tr class="hd"><th>Exact match</th><th>Base</th><th>Adapter, familiar</th><th>Adapter, never-seen</th></tr>
+<tr><td>Payment</td><td>0%</td><td>100%</td><td>36%</td></tr>
+<tr><td>Address</td><td>0%</td><td>100%</td><td>71%</td></tr>
+</table>
+<aside>Walk the pipeline once, left to right, and land on the table: three columns, three different stories about the same model.</aside>
+</section>
+<section id="s9-takeaways" class="alt">
+<div class="head">
+<p class="eyebrow">9 · Takeaways</p>
+<h2>Seven things to keep</h2>
+</div>
+<div class="grid2">
+<div class="stack">
+<div class="card line tight" style="--i:0"><p class="step">1</p><p class="ct-s">Prompts request a format; fine-tuning makes it the default.</p></div>
+<div class="card line tight" style="--i:1"><p class="step">2</p><p class="ct-s">The data is the specification, mistakes included.</p></div>
+<div class="card line tight" style="--i:2"><p class="step">3</p><p class="ct-s">Response-only loss focuses learning on the answer and the stop.</p></div>
+<div class="card line tight" style="--i:3"><p class="step">4</p><p class="ct-s">LoRA trains ~2%; the base never changes, so one base serves many adapters.</p></div>
+</div>
+<div class="stack">
+<div class="card line tight" style="--i:4"><p class="step">5</p><p class="ct-s"><b>Valid JSON ≠ correct JSON.</b> Hunt silent failures.</p></div>
+<div class="card line tight" style="--i:5"><p class="step">6</p><p class="ct-s">Familiar test data flatters you. Keep never-seen phrasings.</p></div>
+<div class="card line tight" style="--i:6"><p class="step">7</p><p class="ct-s">Production is a loop: validate, log, watch drift, retrain, re-evaluate.</p></div>
+</div>
+</div>
+<p class="rule">Reliable extraction needs more than valid JSON: the right data, effective fine-tuning, task-specific evaluation, and production checks.</p>
+<aside>Read the seven quickly; land on the final rule, which is the session's key takeaway from the brief.</aside>
+</section>
+<section id="close" class="dark center">
+<p class="eyebrow">Your turn</p>
+<h1>Make it fail, then make it better</h1>
+<div class="grid3">
+<div class="card" style="--i:0"><p class="tag">Coverage</p><p class="ct-s">Add lakh amounts, <span class="mono">/-</span> and GPay phrasings to training, retrain, and re-check the challenge rows.</p></div>
+<div class="card" style="--i:1"><p class="tag">Label noise</p><p class="ct-s">Corrupt 20% of payee labels. Which metric reveals it first?</p></div>
+<div class="card" style="--i:2"><p class="tag">Capacity</p><p class="ct-s">Retrain with r=4 and r=64. Does exact match on challenge rows change?</p></div>
+</div>
+<p class="small"><a href="https://colab.research.google.com/github/baluragala/lora-structured-extraction/blob/main/LoRA_Structured_Extraction_LW4_S1.ipynb">Open the lab in Colab</a> · <a href="https://github.com/baluragala/lora-structured-extraction">github.com/baluragala/lora-structured-extraction</a> · instructor script in <span class="mono">teaching-script.md</span></p>
+<aside>Open the floor. The first exercise is the natural follow-up: the challenge set showed exactly which phrasings are missing, so adding them to training and re-evaluating closes the loop we described in section 8.</aside>
+</section>
+</div></div>
+<div id="progress"></div>
+<nav id="menu" aria-label="Slides"><p class="menu-group">Framing</p><button data-go="0"><span>1</span> LoRA Fine-Tuning for Structured Information Extraction</button><button data-go="1"><span>2</span> Nine sections, one notebook</button><button data-go="2"><span>3</span> Predict, run, compare</button><button data-go="3"><span>4</span> Open the notebook, start the GPU</button><p class="menu-group">1. Baseline model behaviour</p><button data-go="4"><span>5</span> Unstructured text in, a strict contract out</button><button data-go="5"><span>6</span> s1-predict</button><button data-go="6"><span>7</span> Four ways the base model fails</button><button data-go="7"><span>8</span> Parseable is not correct</button><button data-go="8"><span>9</span> A prompt asks; fine-tuning changes the default</button><p class="menu-group">2. Preparing the SFT dataset</p><button data-go="9"><span>10</span> The data is the specification</button><button data-go="10"><span>11</span> From a raw record to a training signal</button><button data-go="11"><span>12</span> What the model actually reads</button><button data-go="12"><span>13</span> Learn the answer, not the question</button><button data-go="13"><span>14</span> Every annotation mistake becomes a learned behaviour</button><button data-go="14"><span>15</span> cp2</button><p class="menu-group">3. Adapter A</p><button data-go="15"><span>16</span> The payment contract</button><button data-go="16"><span>17</span> Why the base model is 4-bit (the Q in QLoRA)</button><button data-go="17"><span>18</span> Freeze W, learn a small update beside it</button><button data-go="18"><span>19</span> We train 1.75% of the model, and prove the rest never moves</button><button data-go="19"><span>20</span> One trainer, a handful of knobs</button><button data-go="20"><span>21</span> A near-zero loss is when people over-trust a model</button><button data-go="21"><span>22</span> Same inputs, base vs Adapter A (verified T4 run)</button><button data-go="22"><span>23</span> cp3</button><p class="menu-group">4. Adapter B</p><button data-go="23"><span>24</span> Same base, a second, independent skill</button><button data-go="24"><span>25</span> All four hard cases right (verified T4 run)</button><p class="menu-group">5. Adapter switching</p><button data-go="25"><span>26</span> Load the base once, choose a skill per request</button><button data-go="26"><span>27</span> Switching selects a behaviour; it doesn&#x27;t check the input</button><button data-go="27"><span>28</span> cp4</button><p class="menu-group">6. Evaluation</p><button data-go="28"><span>29</span> Every metric is blind to something</button><button data-go="29"><span>30</span> On familiar data, the adapters are perfect</button><button data-go="30"><span>31</span> On never-seen phrasings, the truth comes out</button><button data-go="31"><span>32</span> Every format check is green, and the record is wrong</button><button data-go="32"><span>33</span> Three defences against silent failures</button><button data-go="33"><span>34</span> cp5</button><p class="menu-group">7. Alignment with DPO</p><button data-go="34"><span>35</span> Preference data: better vs worse</button><button data-go="35"><span>36</span> One DPO step, computed on our model</button><button data-go="36"><span>37</span> It complements SFT; it doesn&#x27;t replace it</button><p class="menu-group">8. Production patterns</p><button data-go="37"><span>38</span> Never trust the model blindly</button><button data-go="38"><span>39</span> The world moves even when the model doesn&#x27;t</button><button data-go="39"><span>40</span> cp6</button><p class="menu-group">9. Consolidation</p><button data-go="40"><span>41</span> The workflow we built</button><button data-go="41"><span>42</span> Seven things to keep</button><button data-go="42"><span>43</span> Make it fail, then make it better</button></nav>
+<div id="notes" aria-live="polite"></div>
+<div id="bar">
+  <button id="menuBtn" title="All slides (M)">☰ Slides</button>
+  <button id="prev" title="Previous (←)">‹</button>
+  <span id="count"></span>
+  <button id="next" title="Next (→ / Space)">›</button>
+  <button id="notesBtn" title="Speaker notes (N)">Notes</button>
+  <button id="fsBtn" title="Fullscreen (F)">⛶</button>
+  <span id="hint">→ next · ← back · N notes · F fullscreen · click a checkpoint to reveal the answer</span>
+</div>
+<script>
+(() => {
+  const slides = [...document.querySelectorAll('#canvas > section')];
+  const canvas = document.getElementById('canvas');
+  const notes = document.getElementById('notes');
+  const menu = document.getElementById('menu');
+  let i = 0;
+
+  function fit() {
+    const vp = document.getElementById('viewport').getBoundingClientRect();
+    const s = Math.min(vp.width / 1920, vp.height / 1080);
+    canvas.style.transform = 'scale(' + s + ')';
+  }
+  const frags = s => [...s.querySelectorAll('.fragment')];
+
+  function show(n, revealAll) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    frags(slides[i]).forEach(f => f.classList.toggle('visible', !!revealAll));
+    document.getElementById('count').textContent = (i + 1) + ' / ' + slides.length;
+    document.getElementById('progress').style.width = (100 * i / (slides.length - 1)) + '%';
+    const a = slides[i].querySelector('aside');
+    notes.innerHTML = '<b>Speaker notes · slide ' + (i + 1) + '</b><br>' + (a ? a.innerHTML : '(none)');
+    menu.querySelectorAll('button').forEach(b => b.classList.toggle('here', +b.dataset.go === i));
+    history.replaceState(null, '', '#' + (i + 1));
+  }
+  function next() {
+    const hidden = frags(slides[i]).filter(f => !f.classList.contains('visible'));
+    if (hidden.length) hidden[0].classList.add('visible'); else show(i + 1);
+  }
+  function prev() {
+    const shown = frags(slides[i]).filter(f => f.classList.contains('visible'));
+    if (shown.length) shown[shown.length - 1].classList.remove('visible'); else show(i - 1, true);
+  }
+  const fs = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+
+  document.getElementById('next').onclick = next;
+  document.getElementById('prev').onclick = prev;
+  document.getElementById('notesBtn').onclick = () => notes.classList.toggle('show');
+  document.getElementById('menuBtn').onclick = () => menu.classList.toggle('show');
+  document.getElementById('fsBtn').onclick = fs;
+  menu.onclick = e => { const b = e.target.closest('button'); if (b) { show(+b.dataset.go); menu.classList.remove('show'); } };
+  document.getElementById('viewport').onclick = () => { if (menu.classList.contains('show')) menu.classList.remove('show'); else next(); };
+  document.addEventListener('keydown', e => {
+    if (['ArrowRight', ' ', 'PageDown'].includes(e.key)) { e.preventDefault(); next(); }
+    else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); prev(); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(slides.length - 1);
+    else if (e.key.toLowerCase() === 'n') notes.classList.toggle('show');
+    else if (e.key.toLowerCase() === 'm') menu.classList.toggle('show');
+    else if (e.key.toLowerCase() === 'f') fs();
+    else if (e.key === 'Escape') { menu.classList.remove('show'); notes.classList.remove('show'); }
+  });
+  // Swipe on touch screens.
+  let x0 = null;
+  addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  addEventListener('touchend', e => {
+    if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 50) { dx < 0 ? next() : prev(); }
+  });
+  addEventListener('resize', fit);
+  addEventListener('hashchange', () => show((parseInt(location.hash.slice(1), 10) || 1) - 1));
+  fit();
+  show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+})();
+</script>
+</body>
+</html>

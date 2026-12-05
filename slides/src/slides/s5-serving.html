@@ -1,0 +1,26 @@
+<section id="s5-serving">
+<div class="head">
+<p class="eyebrow">5 · Adapter switching</p>
+<h2>Load the base once, choose a skill per request</h2>
+</div>
+<div class="grid2">
+<div class="code" style="font-size:21px">base  = load_base()                          # once
+model = PeftModel.from_pretrained(base, "adapters/payment",
+                                  adapter_name="payment")
+model.load_adapter("adapters/address", adapter_name="address")
+
+model.set_adapter("payment")   # → payment JSON
+model.set_adapter("address")   # → address JSON
+with model.disable_adapter():  # → original base
+    ...</div>
+<table class="tbl-s">
+<tr class="hd"><th>Active</th><th>Output (verified)</th></tr>
+<tr><td>payment</td><td class="ok mono">{"amount": 343.62, "currency": "USD", …}</td></tr>
+<tr><td>address</td><td class="ok mono">{"name": null, "street": "150 Victoria Street", …}</td></tr>
+<tr><td>(none: base)</td><td class="no mono">{"amount": 1309.34, "currency": "INR", …}</td></tr>
+<tr><td>payment again</td><td class="ok mono">identical to row 1</td></tr>
+</table>
+</div>
+<p class="rule"><span class="mono">set_adapter</span> reloads nothing. It only changes which small matrices are added in, in microseconds.</p>
+<aside>Production shape: one GPU, many adapters. The seconds in the notebook's table are almost all token generation, not switching. Serving stacks like vLLM and LoRAX batch requests for different adapters together.</aside>
+</section>

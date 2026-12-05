@@ -1,0 +1,15 @@
+<section id="s1-failures" class="alt">
+<div class="head">
+<p class="eyebrow">1 · Baseline</p>
+<h2>Four ways the base model fails</h2>
+</div>
+<table class="tbl-s">
+<tr class="hd"><th style="width:22%">Failure</th><th style="width:40%">Real base-model output (T4 run)</th><th style="width:38%">Why it hurts</th></tr>
+<tr><td><b>Wrong value</b></td><td class="mono">"amount": 134362</td><td>Input said <span class="mono">$343.62</span>. Looks fine, is wrong.</td></tr>
+<tr><td><b>Wrong normalisation</b></td><td class="mono">"currency": "INR" · "payment_method": "wire_transfer"</td><td>Breaks enums and joins downstream</td></tr>
+<tr><td><b>Wrong types</b></td><td class="mono">"amount": "15803.50"</td><td>A string where code expects a number</td></tr>
+<tr><td><b>Invented fields</b></td><td class="mono">"street": "1234 Main Street"</td><td>Input was “do you ship to Denver?”: pure hallucination</td></tr>
+</table>
+<p class="rule">Extra prose and code fences also appear, but the dangerous failures are the ones that <i>parse</i>.</p>
+<aside>These are real outputs from the verified run, section 1c and 3e of the notebook. Emphasise the bottom line: a crash is easy to notice; a plausible wrong value is not.</aside>
+</section>

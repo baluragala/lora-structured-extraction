@@ -1,0 +1,13 @@
+<section id="s6-defenses">
+<div class="head">
+<p class="eyebrow">6 · Catching what parses</p>
+<h2>Three defences against silent failures</h2>
+</div>
+<div class="grid3">
+<div class="card why" style="--i:0"><p class="tag o">1 · Labelled test sets</p><h3>Fixed and representative</h3><p class="ct-s">Standard, edge <b>and</b> never-seen phrasings. Keep it fixed so runs stay comparable.</p></div>
+<div class="card what" style="--i:1"><p class="tag b">2 · Grounding checks</p><h3>Is it in the input?</h3><p class="ct-s">Copied fields (ids, names, streets) must appear in the source text. That's how the mangled UTR gets flagged.</p></div>
+<div class="card how" style="--i:2"><p class="tag">3 · Business rules</p><h3>Does it make sense?</h3><p class="ct-s">Amount ≤ balance? Date not in the future? City matches PIN? Two addresses in one message?</p></div>
+</div>
+<p class="rule">Decide per field how critical an error is: a wrong <span class="mono">amount</span> is critical; a payee spelling may be tolerable.</p>
+<aside>Field accuracy gives partial credit, exact match gives none; which you optimise depends on the business. Partially correct outputs, such as the amount right but the status wrong, need field-level criticality.</aside>
+</section>

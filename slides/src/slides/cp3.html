@@ -1,0 +1,9 @@
+<section id="cp3" class="dark">
+<div class="head"><p class="eyebrow">Checkpoint 3 · Frozen vs trainable</p></div>
+<p class="question">After training Adapter A, where exactly does the new payment skill live, and how do we know the base model wasn't changed?</p>
+<div class="answer fragment">
+<p class="tag">Model answer</p>
+<p class="ans">Entirely in the LoRA matrices A and B (8.8M parameters, 35 MB on disk). The base weights are frozen (<span class='mono'>requires_grad=False</span>), and the <b>fingerprint is byte-identical</b> before and after training. <span class='mono'>disable_adapter()</span> gives back the exact base behaviour.</p>
+</div>
+<aside>This is the property that makes section 5 possible: one base, many adapters.</aside>
+</section>

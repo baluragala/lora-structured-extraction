@@ -1,0 +1,15 @@
+<section id="s6-indist">
+<div class="head">
+<p class="eyebrow">6 · Results, part 1</p>
+<h2>On familiar data, the adapters are perfect</h2>
+</div>
+<table class="tbl">
+<tr class="hd"><th>In-distribution test rows</th><th>JSON</th><th>Schema</th><th>Field acc</th><th>Exact</th><th>Silent fail</th><th>Invented</th></tr>
+<tr><td>base · payment</td><td>90%</td><td>38%</td><td>59%</td><td class="no">0%</td><td class="no">38%</td><td class="no">60%</td></tr>
+<tr><td>adapter · payment</td><td>100%</td><td>100%</td><td>100%</td><td class="ok">100%</td><td class="ok">0%</td><td class="ok">0%</td></tr>
+<tr><td>base · address</td><td>100%</td><td>72%</td><td>58%</td><td class="no">0%</td><td class="no">72%</td><td class="no">60%</td></tr>
+<tr><td>adapter · address</td><td>100%</td><td>100%</td><td>100%</td><td class="ok">100%</td><td class="ok">0%</td><td class="ok">0%</td></tr>
+</table>
+<p class="rule">100% on every metric, including every edge-case tag. Ship it?</p>
+<aside>Verified T4 numbers. Let the 100% land, then ask: ship it? Most rooms say yes. Next slide.</aside>
+</section>

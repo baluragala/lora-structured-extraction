@@ -1,0 +1,16 @@
+<section id="s2-bad">
+<div class="head">
+<p class="eyebrow">2 · Data quality</p>
+<h2>Every annotation mistake becomes a learned behaviour</h2>
+</div>
+<table class="tbl-s">
+<tr class="hd"><th style="width:24%">Bad sample</th><th style="width:40%">Example label</th><th style="width:36%">What the model learns</th></tr>
+<tr><td>Inconsistent keys</td><td class="mono">"Amount" · "txnId"</td><td>Both spellings are fine, so it mixes them</td></tr>
+<tr><td>Values as raw text</td><td class="mono">"amount": "Rs. 1,250.00"</td><td>Copy, don't normalise</td></tr>
+<tr><td>Prose around JSON</td><td class="mono">Here is the JSON: {…}</td><td>The exact failure we saw in §1</td></tr>
+<tr><td>Missing keys</td><td class="mono">nulls dropped</td><td>The schema is optional</td></tr>
+<tr class="band"><td><b>Invented value</b></td><td class="mono">"transaction_id": "TXN12345"</td><td><b>Confident hallucination</b></td></tr>
+</table>
+<p class="rule">Lint every example <i>before</i> spending GPU time. Our linter found 0 issues in 640 training rows.</p>
+<aside>Ask for each row: what will a model trained on a thousand of these do? The invented-value row is the most dangerous. Our generator only labels a field if its value literally appears in the text (label hygiene). Coverage matters too: about 25% of training rows are edge patterns, because a model can't learn to ignore 'Avl Bal' if it never saw it.</aside>
+</section>

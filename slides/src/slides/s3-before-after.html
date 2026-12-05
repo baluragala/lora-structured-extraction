@@ -1,0 +1,15 @@
+<section id="s3-before-after">
+<div class="head">
+<p class="eyebrow">3 · Before → after</p>
+<h2>Same inputs, base vs Adapter A (verified T4 run)</h2>
+</div>
+<table class="tbl-s">
+<tr class="hd"><th style="width:34%">Input</th><th style="width:33%">Base</th><th style="width:33%">Adapter A</th></tr>
+<tr><td>Payment successful! $343.62 paid at Spotify via bank transfer…</td><td class="no mono">"amount": 134362, "currency": "INR"</td><td class="ok mono">343.62, "USD" ✓</td></tr>
+<tr><td>A/c XX2301 debited ₹962 … Avl Bal ₹1,33,171.75</td><td class="no mono">"amount": null</td><td class="ok mono">962, "INR" ✓</td></tr>
+<tr><td>You paid ₹21,473.99 to Netflix by internet banking (fee ₹6.46)…</td><td class="no mono">"payment_method": "credit_card"</td><td class="ok mono">"net_banking" ✓</td></tr>
+<tr><td>Rs. 15803.50 paid using wire transfer</td><td class="no mono">"15803.50", "wire_transfer"</td><td class="ok mono">15803.5, "bank_transfer" ✓</td></tr>
+</table>
+<p class="rule">Adapter A fixed the values, types and normalisation, in 2 minutes and 35 MB.</p>
+<aside>Real rows from notebook section 3e. Point at each red cell and its green fix. Then save the adapter: only adapter_config.json and adapter_model.safetensors, 35.2 MB.</aside>
+</section>

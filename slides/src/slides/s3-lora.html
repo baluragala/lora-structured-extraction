@@ -1,0 +1,22 @@
+<section id="s3-lora">
+<div class="head">
+<p class="eyebrow">3 · LoRA</p>
+<h2>Freeze W, learn a small update beside it</h2>
+</div>
+<div class="grid2">
+<div class="stack">
+<p class="code" style="font-size:30px">h = W·x + (α / r) · B·A·x</p>
+<p class="ct">W is <b>896 × 896</b> and frozen. A is <b>16 × 896</b>, B is <b>896 × 16</b>, and both are trainable. B starts at <b>zero</b>, so at step 0 the model is exactly the base.</p>
+<p class="analogy">Sticky notes on the chef's recipe book: the book is never rewritten, the notes steer the dish.</p>
+</div>
+<table class="tbl-s">
+<tr class="hd"><th>Knob</th><th>Ours</th><th>Rule of thumb</th></tr>
+<tr><td class="mono">r</td><td>16</td><td>8–16 narrow task; 32–64 broad</td></tr>
+<tr><td class="mono">lora_alpha</td><td>32</td><td>scale α/r = 2 (α ≈ 2r)</td></tr>
+<tr><td class="mono">target_modules</td><td>q,k,v,o + gate,up,down</td><td>attention + MLP beats attention-only</td></tr>
+<tr><td class="mono">lora_dropout</td><td>0.05</td><td>0–0.1</td></tr>
+<tr><td class="mono">learning rate</td><td>2e-4</td><td>~10× a full fine-tune LR</td></tr>
+</table>
+</div>
+<aside>Keep the maths light: a low-rank update means a small number of directions of change. Because B starts at zero, the adapter adds nothing until it learns something, which is also why disable_adapter gives the exact base back.</aside>
+</section>

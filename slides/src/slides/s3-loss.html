@@ -1,0 +1,14 @@
+<section id="s3-loss" class="alt">
+<div class="head">
+<p class="eyebrow">3 · Reading the loss curve</p>
+<h2>A near-zero loss is when people over-trust a model</h2>
+</div>
+<div class="grid4">
+<div class="card why" style="--i:0"><p class="tag o">Healthy</p><p class="ct-s">train and eval fall together, then flatten</p></div>
+<div class="card" style="--i:1"><p class="tag">Overfitting</p><p class="ct-s">train falls, eval <b>rises</b>: fewer epochs, more data</p></div>
+<div class="card" style="--i:2"><p class="tag">Not learning</p><p class="ct-s">flat from step 1: check LR, masks, template</p></div>
+<div class="card hot" style="--i:3"><p class="tag b">Ours</p><p class="ct-s">0.15 → &lt;0.01 by step 15. Regular synthetic data.</p></div>
+</div>
+<p class="rule">Loss says the model predicts <i>our training labels</i> well. It says nothing about inputs it has never seen. That is §6's job.</p>
+<aside>Plant the seed for section 6: our loss is basically zero. Ask the room: does that mean the model is perfect? Hold the answer until the challenge set.</aside>
+</section>
