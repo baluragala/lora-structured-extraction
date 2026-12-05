@@ -55,7 +55,7 @@ skills with two separate **LoRA adapters** that share **one frozen base model**:
 |---|---|
 | **Base model** | `Qwen/Qwen2.5-0.5B-Instruct` (open, no token needed) |
 | **Method** | QLoRA: 4-bit frozen base + small trainable LoRA adapters, trained with `trl`'s `SFTTrainer` and **response-only loss** |
-| **Hardware** | Free Google Colab **T4 GPU**. Each adapter trains in ~5–6 min; the whole notebook runs in ~25 min. |
+| **Hardware** | Free Google Colab **T4 GPU**. Each adapter trains in ~2 min; the whole notebook runs in ~12 min. |
 | **Libraries** | `transformers`, `peft`, `trl`, `datasets`, `bitsandbytes`, `accelerate`, `evaluate` (plus `pydantic` for schemas) |
 
 ### Session map
@@ -667,7 +667,7 @@ md(r"""
 ### 3d · Train
 🤔 **Predict first:** how many of the 60 steps will it take before the loss is close to zero?
 
-**👀 What you should see** (T4, ~5–6 min, 60 steps; verified run): the first logged loss (step 5) is about **0.15**, and it is
+**👀 What you should see** (T4, ~2 min, 60 steps; verified run): the first logged loss (step 5) is about **0.15**, and it is
 below **0.01 by step 15**. `eval_loss` is ~0.004 after epoch 1 and keeps falling slightly. Response-only loss starts
 low because only the JSON tokens are scored, and our synthetic data is very regular. **A near-zero loss on easy data is
 exactly when people over-trust a model**, so keep that in mind for §6.
@@ -983,14 +983,16 @@ summary = pd.DataFrame({f"{v} · {t} · {'challenge' if ch else 'in-dist'}": df[
 display(styled(summary))
 """)
 md(r"""
-**👀 What you should see** (verified T4 run, in-distribution rows):
+**👀 What you should see** (verified T4 run; yours will be close):
 
 | | JSON valid | schema valid | field acc | exact match | silent failure | hallucinated |
 |---|---|---|---|---|---|---|
-| base · payment | 88% | 38% | 59% | **0%** | 38% | 57% |
-| adapter · payment | 100% | 100% | 100% | **100%** | 0% | 0% |
-| base · address | 100% | 68% | 56% | **0%** | 68% | 60% |
-| adapter · address | 100% | 100% | 100% | **100%** | 0% | 0% |
+| base · payment · in-dist | 90% | 38% | 59% | **0%** | 38% | 60% |
+| adapter · payment · in-dist | 100% | 100% | 100% | **100%** | 0% | 0% |
+| adapter · payment · **challenge** | 100% | 86% | 91% | **36%** | **50%** | 0% |
+| base · address · in-dist | 100% | 72% | 58% | **0%** | 72% | 60% |
+| adapter · address · in-dist | 100% | 100% | 100% | **100%** | 0% | 0% |
+| adapter · address · **challenge** | 100% | 100% | 93% | **71%** | **29%** | 0% |
 
 **Read it in this order:**
 1. **The base model's JSON is mostly parseable**, yet *not one* record is fully correct, and most records contain
@@ -1043,7 +1045,12 @@ display(pd.concat({t: RESULTS[("adapter", t)].groupby(["kind", "tag"])[["field_a
 md(r"""
 ### 6c · Partially correct outputs and silent failures
 These replies are **valid JSON that passes the schema**, so every automated format check is green, but at
-least one value is wrong. In production these flow straight into the database.
+least one value is wrong. In production these flow straight into the database. In the verified run they were all
+on **challenge** rows, for example:
+* the **old** address ("22 MG Road, Pune") extracted instead of the new one
+* the `c/o` person ("C/o James Rao") put in `street`
+* "GPay" mapped to `bank_transfer` instead of `UPI`
+* a `UTR 6083…` reference returned as `"URT_6083…"`: a mangled id, which the **grounding check** flags as `ungrounded`
 """)
 code(r"""
 def show_silent(task, n=6):
@@ -1237,8 +1244,9 @@ payment method (BNPL) that is not in the schema. We compare simple, cheap signal
 * **Output drift:** validation failure rate and `null`-rate per field.
 """)
 code(r"""
-def psi(expected, actual, bins=8):
+def psi(expected, actual, bins=5):
     # Population Stability Index. Rule of thumb: <0.1 stable, 0.1-0.25 watch, >0.25 drifted.
+    # With small batches (~40 rows) keep bins few (5): more bins makes PSI noisy and raises false alarms.
     edges = np.quantile(expected, np.linspace(0, 1, bins + 1)); edges[0], edges[-1] = -np.inf, np.inf
     e = np.histogram(expected, edges)[0] / len(expected) + 1e-4
     a = np.histogram(actual, edges)[0] / len(actual) + 1e-4
@@ -1266,8 +1274,10 @@ drift_report = pd.DataFrame({"validation set (training distribution)": batch_sta
 display(drift_report.style.format("{:.2f}"))
 """)
 md(r"""
-**👀 What you should see:** length PSI well above **0.25** (the long email threads), a jump in unseen words
-(Hinglish), usually more review routing, and lower field accuracy, **while nobody changed the model**.
+**👀 What you should see** (verified T4 run): the validation set is stable (length PSI ≈ **0.08**, 2% unseen words), while
+next week's batch has length PSI ≈ **0.77** and **43%** unseen words. Field accuracy only dips (1.00 → 0.96) and review
+routing barely moves. **That is the point:** input-drift signals fire *before* accuracy visibly drops, and here nobody
+changed the model. (Also notice BNPL: the schema has no value for it, so the model silently maps it to an existing one.)
 
 Set alert thresholds on these signals (for example PSI > 0.25 or review rate doubling) and respond by sampling and labelling
 the new traffic, adding it to the training data, retraining the adapter, re-running the **same** §6 test suite,

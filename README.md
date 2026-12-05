@@ -3,8 +3,8 @@
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/baluragala/lora-structured-extraction/blob/main/LoRA_Structured_Extraction_LW4_S1.ipynb)
 
 **Start here:** click the badge, choose **File ▸ Save a copy in Drive**, set **Runtime ▸ Change runtime type ▸ T4 GPU**,
-then **Runtime ▸ Run all**. The install cell stops once with a restart message: **Runtime ▸ Restart session**, then
-**Run all** again. No local setup is needed; the notebook generates its own data.
+then **Runtime ▸ Run all**. The install cell stops once with a restart message: **Runtime ▸ Restart session and run all**.
+No local setup is needed; the notebook generates its own data.
 
 A 2-hour hands-on lab. We take a small open model that is unreliable at turning messy text into JSON, then
 train **two task-specific LoRA adapters on one shared, frozen, 4-bit base model**:
@@ -42,7 +42,7 @@ production patterns: schema validation, structured logging and drift detection.
 1. Click [**Open in Colab**](https://colab.research.google.com/github/baluragala/lora-structured-extraction/blob/main/LoRA_Structured_Extraction_LW4_S1.ipynb), then **File ▸ Save a copy in Drive**.
 2. **Runtime ▸ Change runtime type ▸ T4 GPU**.
 3. **Runtime ▸ Run all**. The install cell installs the pinned versions and stops with *"Install done… restart"*.
-4. **Runtime ▸ Restart session**, then **Runtime ▸ Run all** again (the install cell now skips itself).
+4. **Runtime ▸ Restart session and run all** (the install cell now skips itself). If Colab asks to grant `HF_TOKEN`, click **Cancel**.
 
 ## Section map (matches the session brief)
 
@@ -60,9 +60,23 @@ production patterns: schema validation, structured logging and drift detection.
 
 ## Verification status
 
-- Every code cell runs end to end in a headless CPU dry-run (`smoke_test.py`).
-- A full-data quality run is in progress; this section will be updated with its numbers.
-- **Not yet run on a Colab T4.** Instructors should do one full run before class (see `teaching-script.md`).
+**Verified end to end on Google Colab (free-tier T4, CUDA 13.0, Python 3.13) on 2026-12-05**, launched from the badge:
+fresh runtime → Run all → restart → Run all. Every cell ran; the whole notebook takes **~12 min** (each adapter ~2 min).
+
+| Metric (test set) | base model | adapter, in-distribution | adapter, **never-seen phrasings** |
+|---|---|---|---|
+| payment · exact match | 0–7% | 100% | 36% |
+| payment · silent failures | 29–38% | 0% | 50% |
+| address · exact match | 0–7% | 100% | 71% |
+| address · silent failures | 71–72% | 0% | 29% |
+| hallucinated value in record | 36–60% | 0% | 0% |
+
+Other checks from that run: ~1.75% of parameters trainable, adapters 35.2 MB each, the base-weight fingerprint is
+identical before/after training and in the serving model, DPO preference accuracy 100% (smallest margin: `missing_field`),
+and drift length-PSI 0.08 (validation) vs 0.77 (next week).
+
+**Known Colab prompt:** if you have an `HF_TOKEN` in Colab Secrets, Colab asks to grant it during training. The model
+is public, so **Cancel**.
 
 ## Rebuild / re-test locally
 

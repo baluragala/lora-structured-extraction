@@ -13,7 +13,7 @@ This script follows the notebook section by section. Each section lists **⏱ ti
 |---|---|
 | Day before | Run the notebook top to bottom on a fresh Colab T4. Note the §6 numbers and the §8 drift table: you will quote them. |
 | Day before | Zip `outputs/adapters/` and keep it in Drive. This is your **fallback** if training stalls live (see "Contingencies"). |
-| 30 min before | Open the notebook, attach a T4, run **0a** (install) and **restart**, then run **0b–§1a** so the model is already downloaded. |
+| 30 min before | Open the notebook from the Colab badge, attach a T4, **Run all** (install stops it) → **Restart session and run all**. Colab may ask to grant `HF_TOKEN`: **Cancel**. |
 | 30 min before | Have the session map (top of the notebook) on screen. |
 
 **Positioning line (say it in the first minute):** *"Today is a lab, not a lecture. We change one model's behaviour
@@ -107,7 +107,7 @@ low-rank correction."
 
 ▶ 3c (config). Point at: effective batch 16, LR 2e-4, `packing=False` (required for masking), `data_collator=collator`.
 
-▶ 3d **train** (~5–6 min on T4). While it trains:
+▶ 3d **train** (~2 min on T4). While it trains:
 - 🤔 "How many of the 60 steps until the loss is near zero?" (Verified run: ~0.15 at step 5, <0.01 by step 15.)
 - Use the time to explain **α/r scaling**, and why LoRA LRs are about 10× full fine-tuning LRs.
 
@@ -135,7 +135,7 @@ lose adapter switching, which is §5.
 🎙 "We've seen every step once, so here they're packaged into one function. Same base model, new adapter. Adapter A is
 on disk, untouched, and the fingerprint line proves the base is still identical."
 
-While training (~5–6 min): 🤔 "Which address field will be hardest?" (`street` with landmarks; `postal_code`
+While training (~2 min): 🤔 "Which address field will be hardest?" (`street` with landmarks; `postal_code`
 next to a phone number; city-only messages where everything else must be `null`.)
 
 ▶ Inference + save. Check the phone-number row and the city-only row together.
@@ -168,8 +168,11 @@ rules. In serving, vLLM/TGI/LoRAX batch requests for different adapters on one G
 
 ▶ Schema + scorer, then **evaluate all four variants** (~1–2 min batched on T4).
 
-👀 Adapters: strict JSON and schema validity at or near 100%; big jumps in field accuracy and exact match.
-Silent-failure / hallucinated / ungrounded rates: **small but often non-zero**. Quote your dry-run numbers.
+👀 Verified T4 run: in-distribution, the adapters score **100%** on every metric, while the base model has 0% exact match
+and invents values in ~60% of records. On the **challenge** rows (never-seen phrasings) adapter exact match drops to
+**36% (payment)** and **71% (address)**, with 50% / 29% silent failures. Quote your own dry-run numbers.
+
+🎙 "Perfect on familiar data, 36% on new phrasings. If we'd only built the first test set, we'd ship with false confidence."
 
 🎙 On the base column: "If the base's *silent failure* rate looks low, check why. Its outputs rarely pass the schema
 at all, so there's nothing to fail silently. Always ask what the denominator is."
@@ -214,8 +217,8 @@ database."
 ▶ 8b. Show one log line. 🎙 "We hash the input rather than storing it raw (PII). Each record has the adapter
 version, latency, errors and decision. That log is your debugging tool, your audit trail and your next training set."
 
-▶ 8c drift. 👀 Length PSI ≫ 0.25, more unseen words, more human-review routing, lower field accuracy, *with no
-model change*.
+▶ 8c drift. 👀 Length PSI ≈ 0.08 (validation) vs ≈ 0.77 (next week), unseen words 2% → 43%, while field accuracy only
+dips (1.00 → 0.96): the input signals fire *before* accuracy collapses, and there was *no model change*.
 
 🎙 "Models don't rot; the world moves. Alert on these signals, label a sample, retrain the adapter, re-run the
 **same** test suite, then promote v2. With adapters, that loop takes minutes."
@@ -240,7 +243,7 @@ Point to the "Try it yourself" exercises for homework. Take questions.
 | Problem | Do this |
 |---|---|
 | Install or CUDA errors | Appendix table at the bottom of the notebook. `!pip install -U bitsandbytes` + restart fixes most of them. |
-| Training is too slow (shared GPU) | Set `num_train_epochs=1` in `make_config` (~1 min/adapter; quality drops a little). Or use the fallback below. |
+| Training is too slow (shared GPU) | Normal is ~2 min/adapter. If much slower, set `num_train_epochs=1` in `make_config`, or use the fallback below. |
 | Colab disconnects mid-session | Re-run 0b → 2f (about 1 min; data and model are cached), upload `adapters.zip` to `outputs/`, unzip it, and skip straight to §5. §5–§9 only need the two adapter folders. |
 | Some learners have no GPU | They follow on your screen; the notebook says "No GPU" in 0b. The CPU path is for testing only and is too slow for class. |
 | Out of time | Shorten §7 to the pairs table and the key points (skip 7b), and §8 to 8a. Never skip §6c (silent failures). |
